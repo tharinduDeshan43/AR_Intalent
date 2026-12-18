@@ -37,7 +37,7 @@ export function usePhonePhoto(photo?: Blob) {
     if (!photo) return
     const id = crypto.randomUUID()
     const endpoint = hosted ? '/api/photo' : '/api/photo/' + id
-    const headers = { 'X-Booth-Photo': hosted ? id : '1' }
+    let headers = { 'X-Booth-Photo': hosted ? id : '1' }
     let closed = false
     const revoke = () => {
       void fetch(endpoint, { method: 'DELETE', headers, keepalive: true }).catch(() => {})
@@ -52,12 +52,24 @@ export function usePhonePhoto(photo?: Blob) {
       try {
         const body = await phoneCopy(blob)
         if (closed) return
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          body,
-          headers,
-          signal: AbortSignal.timeout(35000),
-        })
+        const send = () =>
+          fetch(endpoint, {
+            method: 'POST',
+            body,
+            headers,
+            signal: AbortSignal.timeout(35000),
+          })
+        let res = await send()
+        // Keep the captured JPEG through a temporary service failure. A fresh
+        // key avoids reusing a partially written photo. Never retry a closed review.
+        for (const delay of [650, 1600]) {
+          if (!hosted || closed || res.status < 500) break
+          revoke()
+          await new Promise((resolve) => setTimeout(resolve, delay))
+          if (closed) return
+          headers = { 'X-Booth-Photo': crypto.randomUUID() }
+          res = await send()
+        }
         const result = await res.json()
         if (closed) {
           revoke()
