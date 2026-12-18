@@ -8,6 +8,7 @@ test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   const preset = officeConfig(),
     old = officeConfig()
   delete old.layers.Greeting
+  delete old.floorVersion
   old.layers.Santa.pos = [515 / 1920, 713 / 1080]
   old.layers.Santa.visible = false
   old.layers.Deer.size = 1.17
@@ -22,10 +23,35 @@ test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   assert(!updated.layers.Santa.visible)
   assert(updated.layers.Santa.pos[1] > 0.86)
   assert(updated.layers.Deer.size > 1.7)
-  assert.equal(updated.layers['Floor snow'].opacity, 0)
+  assert.equal(updated.layers['Floor snow'].opacity, preset.layers['Floor snow'].opacity)
   assert.deepEqual(updated.layers.Greeting, preset.layers.Greeting)
   updated.layers.Greeting.pos = [0.77, 0.36]
   assert.deepEqual(parse(JSON.stringify(updated), preset), updated)
+})
+
+test('USB drifts extend below Santa and migrate only the old default floor', () => {
+  const preset = officeConfig()
+  const old = officeConfig()
+  delete old.floorVersion
+  old.layers['Floor snow'].opacity = 0
+  old.paths.Floor = [
+    [880, 925],
+    [903, 911],
+    [930, 983],
+    [1175, 962],
+    [1220, 958],
+    [1260, 986],
+    [1582, 1079],
+    [872, 1079],
+  ].map(([x, y]) => [x / 1920, y / 1080])
+  const next = parse(JSON.stringify(old), preset)
+  assert(next.layers['Floor snow'].opacity > 0.5)
+  assert.deepEqual(next.paths.Floor, preset.paths.Floor)
+  assert(next.paths.Floor.some(([x]) => x < next.layers.Santa.pos[0]))
+  next.layers['Floor snow'].opacity = 0
+  assert.deepEqual(parse(JSON.stringify(next), preset), next)
+  old.paths.Floor[1] = [0.52, 0.86]
+  assert.deepEqual(parse(JSON.stringify(old), preset).paths.Floor, old.paths.Floor)
 })
 
 test('Santa still walks right slowly and returns from the left', () => {

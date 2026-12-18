@@ -9,6 +9,7 @@ export function isOfficeCamera(label: string, w: number, h: number) {
 
 export function officeConfig(): Config {
   const c = defaults()
+  c.floorVersion = 2
   c.paths = {
     'Chair zone': poly([931, 516], [1188, 516], [1214, 735], [906, 735]),
     Chair: poly(
@@ -29,14 +30,18 @@ export function officeConfig(): Config {
     'Window 5': poly([165, 520], [532, 525], [532, 815], [166, 856]),
     'Window 6': poly([564, 526], [949, 533], [948, 773], [564, 815]),
     Floor: poly(
-      [880, 925],
-      [903, 911],
+      [0, 933],
+      [222, 895],
+      [505, 898],
+      [753, 921],
+      [892, 911],
       [930, 983],
       [1175, 962],
       [1220, 958],
-      [1260, 986],
-      [1582, 1079],
-      [872, 1079],
+      [1260, 947],
+      [1920, 1030],
+      [1920, 1080],
+      [0, 1080],
     ),
     Cabinet: poly([1260, 791], [1919, 884], [1919, 1079], [1640, 1079], [1260, 978]),
   }
@@ -44,6 +49,6 @@ export function officeConfig(): Config {
   c.layers.Deer = { ...c.layers.Deer, pos: point(1520, 1044), size: 1.88 }
   c.layers.Greeting = { ...c.layers.Santa, pos: point(1540, 365), size: 1 }
   c.layers['Window snow'].opacity = 0.78
-  c.layers['Floor snow'].opacity = 0
+  c.layers['Floor snow'].opacity = 0.84
   return c
 }

@@ -1,4 +1,5 @@
 import { isOfficeCamera, officeConfig } from './office'
+import { christmasFrame } from './frame'
 import { Camera } from './camera'
 import { Scene } from './scene'
 import { Audience } from './display'
@@ -59,6 +60,7 @@ export class Engine {
   }
   init(canvas: HTMLCanvasElement) {
     this.canvas = canvas
+    void document.fonts.load('34px "Great Vibes"').catch(() => {})
     this.scene
       .init()
       .then(() => {
@@ -246,11 +248,13 @@ export class Engine {
   // A separate USB still preserves the two portrait marks without making the
   // walkers sprint, reverse direction or jump in the live view or recorded clip.
   private stillPhoto() {
-    if (!this.scene.office) return photo(this.canvas)
     const still = document.createElement('canvas')
     still.width = this.canvas.width
     still.height = this.canvas.height
-    this.scene.draw(still.getContext('2d', { alpha: false })!, this.camera.video, this.cfg, now(), true)
+    const c = still.getContext('2d', { alpha: false })!
+    if (this.scene.office) this.scene.draw(c, this.camera.video, this.cfg, now(), true)
+    else c.drawImage(this.canvas, 0, 0)
+    christmasFrame(c)
     return photo(still)
   }
   async shoot(mode: Mode) {

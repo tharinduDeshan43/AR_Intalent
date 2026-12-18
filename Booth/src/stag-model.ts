@@ -46,7 +46,36 @@ function material(color: number, roughness = 0.86) {
 
 // Smooth cross sections along X or Y. The coat darkens along the spine and
 // fades toward a pale belly. Shaping the sections keeps the joints rounded.
-function form(parent: Object3D, m: Mat, rows: Row[], vertical = false, belly = 0) {
+const spots = [
+  [-0.24, 1.126, 0.021],
+  [-0.15, 1.109, 0.026],
+  [-0.05, 1.11, 0.018],
+  [0.074, 1.101, 0.024],
+  [0.21, 1.105, 0.019],
+  [0.3, 1.103, 0.023],
+  [0.415, 1.115, 0.022],
+  [0.52, 1.12, 0.026],
+  [0.61, 1.099, 0.019],
+  [-0.18, 1.032, 0.02],
+  [-0.076, 1.018, 0.026],
+  [0.048, 1.036, 0.018],
+  [0.167, 1.032, 0.028],
+  [0.277, 1.014, 0.017],
+  [0.367, 1.045, 0.022],
+  [0.48, 1.026, 0.024],
+  [0.59, 1.015, 0.026],
+  [0.666, 1.041, 0.017],
+  [-0.105, 0.94, 0.016],
+  [0.015, 0.96, 0.022],
+  [0.115, 0.935, 0.017],
+  [0.327, 0.95, 0.018],
+  [0.42, 0.962, 0.025],
+  [0.53, 0.935, 0.018],
+  [0.632, 0.95, 0.022],
+  [0.465, 0.884, 0.016],
+  [0.574, 0.868, 0.022],
+]
+function form(parent: Object3D, m: Mat, rows: Row[], vertical = false, belly = 0, spotted = false) {
   const axis = new CatmullRomCurve3(
     rows.map(([x, y, z]) => new Vector3(x, y, z)),
     false,
@@ -59,8 +88,8 @@ function form(parent: Object3D, m: Mat, rows: Row[], vertical = false, belly = 0
     'catmullrom',
     0.42,
   )
-  const n = rows.length * 4,
-    s = 36,
+  const n = rows.length * (spotted ? 20 : 4),
+    s = spotted ? 200 : 36,
     points: number[] = [],
     uv: number[] = [],
     colors: number[] = [],
@@ -78,6 +107,21 @@ function form(parent: Object3D, m: Mat, rows: Row[], vertical = false, belly = 0
       const shade = 1 - 0.16 * Math.max(0, cos(a)),
         light = smooth((-cos(a) - 0.46) * 1.95) * belly
       colors.push(shade + light * 0.55, shade + light * 1.65, shade + light * 3.15)
+      // Match the markings across the body and haunch seams in model space.
+      if (spotted && Math.abs(p.z + deep) > 0.05) {
+        const x = p.x + (vertical ? wide : 0),
+          y = p.y + (vertical ? 0 : wide)
+        for (const [cx, cy, radius] of spots) {
+          if (Math.abs(cx - x) > radius + 0.008) continue
+          const distance = Math.hypot((cx - x) * 0.89, cy - y)
+          const mix = smooth((radius + 0.005 - distance) / 0.012)
+          if (!mix) continue
+          const k = colors.length - 3
+          colors[k] += mix * 1.1
+          colors[k + 1] += mix * 3.7
+          colors[k + 2] += mix * 9
+        }
+      }
       const k = i * (s + 1) + j
       if (j < s && i < n) indices.push(k, k + 1, k + s + 1, k + 1, k + s + 2, k + s + 1)
     }
@@ -288,6 +332,7 @@ export function makeStag() {
     ],
     false,
     1,
+    true,
   )
   oval(scene, cream, 0.723, 0.964, 0, 0.082, 0.177, 0.125)
   const tail = add(scene, new Group(), 0.738, 1.098, 0)
@@ -336,6 +381,8 @@ export function makeStag() {
         [0.545, 1.17, z, 0.003, 0.002],
       ],
       true,
+      0,
+      true,
     )
     for (const x of [-0.381 + shift, 0.567 - shift]) {
       for (const d of [-1, 1])
@@ -361,6 +408,27 @@ export function makeStag() {
     false,
     0.74,
   )
+  // Velvet collar with two narrow gold edges. The bell swings under gravity.
+  const velvet = material(0xc10924, 0.6)
+  const brass = material(0xffb931, 0.26)
+  brass.metalness = 0.26
+  const band = (m: Mat, x: number, end: number, extra: number) => {
+    const section = (u: number): Row => [
+      u,
+      0.002,
+      0,
+      0.117 + (u + 0.48) * 0.19 + extra,
+      0.095 + (u + 0.48) * 0.187 + extra,
+    ]
+    form(neck, m, [section(x), section(end)])
+  }
+  band(velvet, -0.494, -0.386, 0)
+  for (const u of [-0.494, -0.397]) band(brass, u, u + 0.011, 0.002)
+  const bell = add(neck, new Group(), -0.44, -0.067, 0.091)
+  oval(bell, brass, 0, -0.03, 0, 0.012, 0.04, 0.012)
+  oval(bell, brass, 0, -0.083, 0, 0.049, 0.047, 0.049)
+  oval(bell, brass, 0, -0.08, 0, 0.054, 0.008, 0.054)
+  oval(bell, hoof, 0, -0.101, 0.044, 0.007, 0.015, 0.004)
   const head = add(neck, new Group(), -0.719, 0, 0)
   form(
     head,
@@ -418,6 +486,7 @@ export function makeStag() {
     neck.rotation.order = 'YXZ'
     neck.rotation.y = 0.09 * sin((t * tau) / 8)
     neck.rotation.z = -pitch
+    bell.rotation.z = pitch + 0.12 * sin(t * tau) + 0.11 * down * bite
     head.rotation.order = 'ZYX'
     head.rotation.z = pitch + headPitch
     head.rotation.y = yaw

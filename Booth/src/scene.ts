@@ -4,19 +4,28 @@ import { type C, glow, dot, surface, polygon, rand } from './art'
 import { Tracking } from './tracking'
 import { snowField } from './snow'
 import { Walk } from './walk'
+import { officeConfig } from './office'
 import { Greeting } from './greeting'
 
-// The dusting is deliberately patchy. All of the central carpet and rails stay visible.
+// Render the powder once. A feathered, irregular leading edge keeps the floor
+// visible between patches. The camera's floor and furniture masks clip it later.
 function dusting(texture: HTMLImageElement, office = false) {
   const bed = surface(),
     edge = surface()
   const patches = office
     ? [
-        [844, 888, 43, 11],
-        [891, 910, 51, 10],
-        [958, 936, 74, 13],
-        [1001, 951, 52, 10],
-        [822, 934, 38, 8],
+        [15, 906, 155, 48],
+        [134, 865, 106, 38],
+        [229, 877, 108, 25],
+        [311, 883, 95, 29],
+        [386, 892, 133, 29],
+        [515, 916, 160, 37],
+        [685, 958, 174, 22],
+        [835, 901, 76, 28],
+        [913, 918, 99, 32],
+        [989, 932, 111, 27],
+        [1085, 947, 132, 31],
+        [1242, 953, 125, 28],
       ]
     : [
         [32, 915, 156, 40],
@@ -32,10 +41,29 @@ function dusting(texture: HTMLImageElement, office = false) {
         [520, 957, 180, 13],
         [823, 949, 105, 16],
       ]
+  if (office) {
+    for (let x = 0; x < W; x++) {
+      const top =
+        908 +
+        18 * Math.sin(x * 0.018) +
+        6 * Math.sin(x * 0.072) +
+        3 * Math.sin(x * 0.153) +
+        23 * Math.sin((x - 380) * 0.005) +
+        Math.max(0, x - 935) * 0.17 +
+        rand(x) * 5
+      const fade = edge.createLinearGradient(0, top - 15, 0, top + 32)
+      fade.addColorStop(0, '#ffffff00')
+      fade.addColorStop(0.55, '#ffffffdf')
+      fade.addColorStop(1, '#ffffff')
+      edge.fillStyle = fade
+      edge.fillRect(x, top - 15, 1, H - top + 16)
+    }
+  }
   for (const [x, y, width, height] of patches) {
     edge.save()
     edge.translate(x, y)
-    if (x > 850) edge.rotate(0.39)
+    if (office) edge.rotate((rand(y) - 0.5) * 0.22)
+    else if (x > 850) edge.rotate(0.39)
     else if (x < 340) edge.rotate(-0.3)
     glow(edge, 0, 0, width, '#ffffffbd', height)
     for (let i = 0; i < Math.min(155, width * 1.4); i++) {
@@ -46,6 +74,22 @@ function dusting(texture: HTMLImageElement, office = false) {
       dot(edge, u * width, v * height, rand(i) * 1.5, '#ffffffba', rand(i) * 0.9)
     }
     edge.restore()
+  }
+  if (office) {
+    // Taper the snow before it reaches the edges of the furniture cutouts.
+    const { paths } = officeConfig()
+    edge.globalCompositeOperation = 'destination-out'
+    edge.filter = 'blur(12px)'
+    edge.lineWidth = 40
+    edge.strokeStyle = edge.fillStyle = '#fff'
+    for (const shape of [paths.Chair, paths.Cabinet]) {
+      polygon(edge, shape)
+      edge.fill()
+      edge.stroke()
+    }
+    polygon(edge, paths.Floor)
+    edge.globalCompositeOperation = 'destination-in'
+    edge.fill()
   }
   bed.drawImage(texture, 0, 539, W, 424)
   bed.globalCompositeOperation = 'destination-in'
@@ -82,7 +126,7 @@ export class Scene {
   private glass = surface(480, 270)
   private flakes = surface(1280, 720)
   private regenerated = -1
-  private gentleSnow(c: C, t: number, l: Config['layers']['Window snow']) {
+  private windowSnow(c: C, t: number, l: Config['layers']['Window snow']) {
     const glass = this.glass,
       flakes = this.flakes
     if (t - this.regenerated > 0.13) {
@@ -108,8 +152,8 @@ export class Scene {
     flakes.lineCap = 'round'
     for (let i = 0; i < (this.eco ? 160 : 240); i++) {
       const depth = rand(2 * i + 516)
-      const x = rand(i) * 1280 + Math.sin(i + t * 0.23) * (5 + 7 * depth)
-      const y = ((rand(i + 321) * 752 + t * (5.5 + depth * 6.5)) % 752) - 16
+      const x = rand(i) * 1280 + Math.sin(i + t * 0.45) * (5 + 7 * depth)
+      const y = ((rand(i + 321) * 752 + t * (15 + depth * 18)) % 752) - 16
       if (i % 3 !== 0) {
         dot(flakes, x, y, 0.9 + depth * 1.35, '#409fe6bf')
         continue
@@ -212,7 +256,7 @@ export class Scene {
     if (this.office) {
       if (winter.visible && winter.opacity) {
         c.globalAlpha = winter.opacity
-        this.gentleSnow(c, t, winter)
+        this.windowSnow(c, t, winter)
       }
     } else
       layer('Window snow', () => {

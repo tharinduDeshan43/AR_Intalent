@@ -58,6 +58,7 @@ export const shapes = {
 }
 export type Shape = keyof typeof shapes
 export type Config = {
+  floorVersion?: number
   layers: Record<keyof typeof original, Layer> & { Greeting?: Layer }
   paths: Record<Shape, Point[]>
   mirror: boolean
@@ -95,6 +96,29 @@ export function parse(s: string, preset?: Config): Config {
     }
     c.layers.Greeting = structuredClone(preset.layers.Greeting)
     if (c.layers['Floor snow'].opacity === 0.4) c.layers['Floor snow'].opacity = 0
+  }
+  // Upgrade the disabled USB dusting once. Keep manually traced paths and
+  // respect subsequent edits, including setting the new snow back to zero.
+  if (preset?.floorVersion === 2 && !c.floorVersion) {
+    const legacyFloor = [
+      [880, 925],
+      [903, 911],
+      [930, 983],
+      [1175, 962],
+      [1220, 958],
+      [1260, 986],
+      [1582, 1079],
+      [872, 1079],
+    ]
+    if (
+      c.paths.Floor.length === legacyFloor.length &&
+      legacyFloor.every(([x, y], i) => c.paths.Floor[i][0] === x / 1920 && c.paths.Floor[i][1] === y / 1080)
+    ) {
+      c.paths.Floor = structuredClone(preset.paths.Floor)
+    }
+    if (c.layers['Floor snow'].opacity === 0)
+      c.layers['Floor snow'].opacity = preset.layers['Floor snow'].opacity
+    c.floorVersion = 2
   }
   if (
     ![...Object.keys(original), ...(c.layers.Greeting !== undefined ? ['Greeting'] : [])].every((k) => {

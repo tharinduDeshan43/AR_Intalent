@@ -86,6 +86,34 @@ try {
   await p.waitForTimeout(3450)
   await frame('pose')
   await p.getByText('Save Photo', { exact: true }).first().waitFor()
+  const preview = p.getByAltText('Photo preview')
+  const pixels = await preview.evaluate(async (img) => {
+    await img.decode()
+    const out = document.createElement('canvas')
+    out.width = 1280
+    out.height = 720
+    const ctx = out.getContext('2d')
+    ctx.drawImage(img, 0, 0, 1280, 720)
+    const green = (x, y) => {
+      const [r, g, b] = ctx.getImageData(x, y, 1, 1).data
+      return g > r + 25 && b > r + 20 && g < 95
+    }
+    const tag = ctx.getImageData(1110, 20, 124, 52).data
+    let text = 0
+    for (let i = 0; i < tag.length; i += 4) if (tag[i] > 185 && tag[i + 1] > 155) text++
+    return { frame: green(455, 4) && green(4, 456) && green(1120, 45), text }
+  })
+  assert(pixels.frame && pixels.text > 150, 'The saved photo needs the frame and upper-right tag')
+  if (process.env.USB_PREVIEWS) {
+    const jpg = await preview.evaluate((img) => {
+      const c = document.createElement('canvas')
+      c.width = 1280
+      c.height = 720
+      c.getContext('2d').drawImage(img, 0, 0, 1280, 720)
+      return c.toDataURL('image/jpeg', 0.95).split(',')[1]
+    })
+    writeFileSync('.tmp/usb-framed.jpg', Buffer.from(jpg, 'base64'))
+  }
   if (process.env.USB_QR) {
     const { default: jsQR } = await import('jsqr')
     const { PNG } = await import('pngjs')
