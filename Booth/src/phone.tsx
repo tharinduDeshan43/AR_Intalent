@@ -2,6 +2,29 @@ import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { RefreshCw, Smartphone } from 'lucide-react'
 
+export const hosted = location.protocol === 'https:'
+
+// QR copies must fit the hosted request and response limits. Preserve the
+// original JPEG for Save Photo even when the phone needs a smaller copy.
+async function phoneCopy(blob: Blob) {
+  if (!hosted || blob.size <= 4100000) return blob
+  const image = await createImageBitmap(blob)
+  try {
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 2560 / Math.max(image.width, image.height))
+    canvas.width = Math.round(image.width * scale)
+    canvas.height = Math.round(image.height * scale)
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+    for (const q of [0.92, 0.82, 0.7]) {
+      const result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', q))
+      if (result && result.size <= 4100000) return result
+    }
+    throw Error('Image too large')
+  } finally {
+    image.close()
+  }
+}
+
 type Lease = { url: string; expires: number }
 type State = { photo: Blob; lease?: Lease; error?: string }
 
@@ -12,8 +35,9 @@ export function usePhonePhoto(photo?: Blob) {
   useEffect(() => {
     setState(undefined)
     if (!photo) return
-    const endpoint = '/api/photo/' + crypto.randomUUID()
-    const headers = { 'X-Booth-Photo': '1' }
+    const id = crypto.randomUUID()
+    const endpoint = hosted ? '/api/photo' : '/api/photo/' + id
+    const headers = { 'X-Booth-Photo': hosted ? id : '1' }
     let closed = false
     const revoke = () => {
       void fetch(endpoint, { method: 'DELETE', headers, keepalive: true }).catch(() => {})
@@ -26,11 +50,13 @@ export function usePhonePhoto(photo?: Blob) {
     window.addEventListener('pagehide', close)
     async function start(blob: Blob) {
       try {
+        const body = await phoneCopy(blob)
+        if (closed) return
         const res = await fetch(endpoint, {
           method: 'POST',
-          body: blob,
+          body,
           headers,
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.timeout(35000),
         })
         const result = await res.json()
         if (closed) {
@@ -99,7 +125,11 @@ export function PhonePhoto({ state, retry }: ReturnType<typeof usePhonePhoto>) {
       {lease && left > 0 ? (
         <>
           <Code url={lease.url} />
-          <small>Connect to the same Wi-Fi as the booth and scan with your phone camera.</small>
+          <small>
+            {hosted
+              ? 'Scan with your phone camera and open the link. Wi-Fi or mobile data works.'
+              : 'Connect to the same Wi-Fi as the booth and scan with your phone camera.'}
+          </small>
           <span className="phoneExpiry">
             Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </span>

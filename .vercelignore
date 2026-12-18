@@ -1,0 +1,8 @@
+Booth/.tmp/
+Booth/.npm/
+Booth/node_modules/
+Booth/dist/
+Booth/*.zip
+node_modules/
+*.mp4
+*.jpg

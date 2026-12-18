@@ -25,7 +25,15 @@ Lock the USB camera on a stand, in landscape orientation. Keep the top beam, gre
 4. The scene has no added props, sign, virtual train or headwear. The two character buttons toggle visibility. The snow sliders control the window and floor separately. Falling flakes stay inside the calibrated window. The real train stays visible.
 5. Choose **Done**. Use **Export** in calibration to keep a backup. The browser remembers anchors, masks, crop, mirroring, scene visibility and snow settings for the camera and resolution on this localhost address. The frozen frame is temporary. Use Import on a replacement PC and check alignment again after moving the camera or changing framing.
 
-## Download a photo to a phone
+## Hosted booth and phone downloads
+
+Open the production Vercel site on the camera computer to share across networks. After **Photo** or **Both**, scan the QR code and open the HTTPS link. Mobile data works. The download contains only the JPEG. Anyone with the link can download that photo until the five-minute deadline, so keep the code private. Finish the download before **Retake**, **Next Guest** or **Discard**. These actions request immediate deletion. If a link expires, choose **New QR code**.
+
+The hosted booth sends a still over HTTPS to the Vercel function, which encrypts it for temporary storage in the regional runtime cache. The camera feed and video stay on the computer. The cache can evict photos early. Save Photo retains the original, even when a large phone copy must be compressed. Closing the browser without connectivity can delay revocation until expiry. The hosted URL has its own saved camera settings and camera permission.
+
+Production follows the GitHub main branch through the connected Vercel project. Keep the root at the repository root. The tracked vercel.json installs both dependency sets, builds Booth/dist and runs the API in one region. For local checks run npm ci, npm ci --prefix Booth, npm test and npm run build from the repository root.
+
+## Local-only phone downloads
 
 Connect the phone and booth to the same trusted Wi-Fi network. Use **Photo** or **Both**. Scan **Scan to download** on the review or fullscreen view, tap the link and accept the download if prompted. The code gives anyone on the local network with the link access to this JPEG via HTTP. The code stays off the separate TV and out of the saved media.
 

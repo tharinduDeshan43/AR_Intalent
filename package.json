@@ -1,11 +1,15 @@
 {
   "name": "christmas-ar-launcher",
+  "type": "module",
   "private": true,
   "scripts": {
     "start": "node Booth/server.mjs --open",
     "dev": "npm --prefix Booth run dev",
-    "test": "npm --prefix Booth test",
+    "test": "node --test tests/*.test.mjs && npm --prefix Booth test",
     "build": "npm --prefix Booth run build",
     "preview": "node Booth/server.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.4"
   }
 }

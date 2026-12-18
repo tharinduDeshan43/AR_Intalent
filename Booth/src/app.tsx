@@ -31,7 +31,7 @@ import './styles.css'
 import { NormalView } from './normal'
 import { Eye } from 'lucide-react'
 import { Engine } from './engine'
-import { PhonePhoto, usePhonePhoto } from './phone'
+import { hosted, PhonePhoto, usePhonePhoto } from './phone'
 import { type Mode, download, clear } from './capture'
 import { useSetup } from './setup'
 const e = new Engine()
@@ -348,7 +348,7 @@ function App() {
       <footer className="shell">
         <span>
           <ShieldCheck />
-          Local processing
+          {hosted ? 'Photos shared online for 5 minutes' : 'Local processing'}
         </span>
         <span className="ornament">✦</span>
         <span>

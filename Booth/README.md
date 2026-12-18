@@ -33,7 +33,15 @@ Lock the USB camera on a stand, in landscape orientation. Keep the top beam, gre
 4. The USB greeting can be hidden in Calibrate. The two character buttons toggle visibility. The snow sliders control the window and floor separately. Falling flakes stay inside the calibrated window. The real train stays visible.
 5. Choose **Done**. Use **Export** in calibration to keep a backup. The browser remembers anchors, masks, crop, mirroring, scene visibility and snow settings for the camera and resolution on this localhost address. The frozen frame is temporary. Use Import on a replacement PC and check alignment again after moving the camera or changing framing.
 
-## Download a photo to a phone
+## Hosted booth and phone downloads
+
+Open the production Vercel site on the camera computer to share across networks. After **Photo** or **Both**, scan the QR code and open the HTTPS link. Mobile data works. The download contains only the JPEG. Anyone with the link can download that photo until the five-minute deadline, so keep the code private. Finish the download before **Retake**, **Next Guest** or **Discard**. These actions request immediate deletion. If a link expires, choose **New QR code**.
+
+The hosted booth sends a still over HTTPS to the Vercel function, which encrypts it for temporary storage in the regional runtime cache. The camera feed and video stay on the computer. The cache can evict photos early. Save Photo retains the original, even when a large phone copy must be compressed. Closing the browser without connectivity can delay revocation until expiry. The hosted URL has its own saved camera settings and camera permission.
+
+Production follows the GitHub main branch through the connected Vercel project. Keep the root at the repository root. The tracked vercel.json installs both dependency sets, builds Booth/dist and runs the API in one region. For local checks run npm ci, npm ci --prefix Booth, npm test and npm run build from the repository root.
+
+## Local-only phone downloads
 
 1. Connect the booth and phone to the same trusted Wi-Fi network. Devices must be able to reach one another. Guest Wi-Fi with device isolation can prevent downloads.
 2. Use **Photo** or **Both**. The review and single-screen fullscreen view show **Scan to download**. The separate audience TV stays private. No code is added to the saved image or video.
