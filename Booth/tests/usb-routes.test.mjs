@@ -7,6 +7,8 @@ import { santaRoute, grazingFrame } from '../src/route.ts'
 test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   const preset = officeConfig(),
     old = officeConfig()
+  const decorations = ['Christmas tree', 'Garland', 'Cabinet lights', 'Wall lights']
+  for (const name of decorations) delete old.layers[name]
   delete old.layers.Greeting
   delete old.floorVersion
   old.layers.Santa.pos = [515 / 1920, 713 / 1080]
@@ -25,6 +27,9 @@ test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   assert(updated.layers.Deer.size > 1.7)
   assert.equal(updated.layers['Floor snow'].opacity, preset.layers['Floor snow'].opacity)
   assert.deepEqual(updated.layers.Greeting, preset.layers.Greeting)
+  for (const name of decorations) assert.deepEqual(updated.layers[name], preset.layers[name])
+  updated.layers['Christmas tree'].pos = [0.19, 0.78]
+  updated.layers['Garland'].visible = false
   updated.layers.Greeting.pos = [0.77, 0.36]
   assert.deepEqual(parse(JSON.stringify(updated), preset), updated)
 })

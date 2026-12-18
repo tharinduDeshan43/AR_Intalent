@@ -5,6 +5,7 @@ import { Tracking } from './tracking'
 import { snowField } from './snow'
 import { Walk } from './walk'
 import { officeConfig } from './office'
+import { Festive, wallLights } from './festive'
 import { Greeting } from './greeting'
 
 // Render the powder once. A feathered, irregular leading edge keeps the floor
@@ -109,36 +110,40 @@ export class Scene {
   floor?: HTMLCanvasElement
   officeFloor?: HTMLCanvasElement
   readonly greeting = new Greeting()
+  private festive = new Festive()
   private usb = false
   get office() {
     return this.usb
   }
   set office(active: boolean) {
     this.usb = active
+    this.regenerated = -1
     if (active) {
       this.stroll.resetUSB()
       void this.stroll.loadStag()?.catch((e) => console.error('Deer artwork failed to load', e))
     }
     this.greeting.reset()
   }
-  // Mask only the individual flakes. Never recolor the feed or re-paint
-  // a stale camera frame across the ornaments.
+  // Reuse a reduced brightness mask to keep flakes behind the hanging ornaments.
   private glass = surface(480, 270)
   private flakes = surface(1280, 720)
   private regenerated = -1
+  private updateGlass(t: number) {
+    if (t - this.regenerated <= 0.13) return false
+    const glass = this.glass
+    this.regenerated = t
+    glass.drawImage(this.feed.canvas, 0, 0, 480, 270)
+    const matte = glass.getImageData(0, 0, 480, 270),
+      d = matte.data
+    for (let i = 0; i < d.length; i += 4) {
+      d[i + 3] = (Math.min(d[i], d[i + 1], d[i + 2]) - 133) * 4
+    }
+    glass.putImageData(matte, 0, 0)
+    return true
+  }
   private windowSnow(c: C, t: number, l: Config['layers']['Window snow']) {
     const glass = this.glass,
       flakes = this.flakes
-    if (t - this.regenerated > 0.13) {
-      this.regenerated = t
-      glass.drawImage(this.feed.canvas, 0, 0, 480, 270)
-      const matte = glass.getImageData(0, 0, 480, 270),
-        d = matte.data
-      for (let i = 0; i < d.length; i += 4) {
-        d[i + 3] = (Math.min(d[i], d[i + 1], d[i + 2]) - 133) * 4
-      }
-      glass.putImageData(matte, 0, 0)
-    }
     flakes.clearRect(0, 0, 1280, 720)
     // Transform just the flakes. The brightness mask stays in camera coordinates.
     flakes.save()
@@ -155,14 +160,14 @@ export class Scene {
       const x = rand(i) * 1280 + Math.sin(i + t * 0.45) * (5 + 7 * depth)
       const y = ((rand(i + 321) * 752 + t * (15 + depth * 18)) % 752) - 16
       if (i % 3 !== 0) {
-        dot(flakes, x, y, 0.9 + depth * 1.35, '#409fe6bf')
+        dot(flakes, x, y, 0.9 + depth * 1.35, '#d7f4ffed')
         continue
       }
       const r = 4.6 + depth * 4
       flakes.save()
       flakes.translate(x, y)
       flakes.rotate(i + t * (i % 2 ? 0.18 : -0.14))
-      flakes.strokeStyle = i % 2 ? '#187acdeb' : '#379fe4f5'
+      flakes.strokeStyle = i % 2 ? '#9fdbffed' : '#ddf6ffef'
       flakes.lineWidth = 0.95 + depth * 0.42
       flakes.beginPath()
       for (let arm = 0; arm < 6; arm++) {
@@ -192,7 +197,10 @@ export class Scene {
     this.demo.src = office
     this.santa.src = '/santa-walk.png'
     this.deer.src = '/deer-walk.png'
-    await Promise.all([this.texture, this.demo, this.santa, this.deer].map((i) => i.decode()))
+    await Promise.all([
+      this.festive.init(),
+      ...[this.texture, this.demo, this.santa, this.deer].map((i) => i.decode()),
+    ])
     this.floor = dusting(this.texture)
     this.officeFloor = dusting(this.texture, true)
   }
@@ -220,7 +228,7 @@ export class Scene {
       const l = cfg.layers[key]
       if (!l?.visible || !l.opacity) return
       c.save()
-      c.translate(...pixel(l.pos))
+      c.translate(...pixel(key === 'Wall lights' ? this.greeting.center(l) : l.pos))
       c.rotate((l.angle * Math.PI) / 180)
       c.scale(l.size, l.size)
       c.globalAlpha = l.opacity
@@ -229,7 +237,17 @@ export class Scene {
     }
     const aspect = (W * h) / (H * w)
     if (!portrait) this.stroll.update(t, this.freeze)
-    // The demo has its own window Santa. The USB scene only puts flakes here.
+    const winter = cfg.layers['Window snow']
+    if (winter.visible && winter.opacity) {
+      const changed = this.office && this.updateGlass(t)
+      this.festive.twilight(
+        c,
+        cfg.paths,
+        winter.opacity,
+        this.office ? this.glass.canvas : undefined,
+        changed,
+      )
+    }
     c.save()
     c.beginPath()
     for (const [name, pts] of Object.entries(cfg.paths)) {
@@ -239,19 +257,6 @@ export class Scene {
       c.closePath()
     }
     c.clip()
-    const winter = cfg.layers['Window snow']
-    if (!this.office && winter.visible && winter.opacity) {
-      c.save()
-      c.globalAlpha = winter.opacity
-      const g = c.createLinearGradient(0, 0, 0, 612)
-      g.addColorStop(0, '#336398')
-      g.addColorStop(0.55, '#91bbd7')
-      g.addColorStop(1, '#dfedfb')
-      c.globalCompositeOperation = 'multiply'
-      c.fillStyle = g
-      c.fillRect(0, 0, W, H)
-      c.restore()
-    }
     if (!this.office) layer('Santa', () => this.stroll.draw(c, this.santa, 'Santa', aspect))
     if (this.office) {
       if (winter.visible && winter.opacity) {
@@ -280,6 +285,11 @@ export class Scene {
     c.clip()
     layer('Floor snow', () => c.drawImage(this.office ? this.officeFloor! : this.floor!, -600, -765))
     c.restore()
+    layer('Garland', () => this.festive.garland(c, t))
+    layer('Christmas tree', () => {
+      c.scale(aspect, 1)
+      this.festive.tree(c, t)
+    })
     if (!this.office) layer('Deer', () => this.stroll.draw(c, this.deer, 'Deer', aspect))
     for (const shape of [cfg.paths.Chair, cfg.paths.Cabinet]) {
       c.save()
@@ -288,9 +298,18 @@ export class Scene {
       c.drawImage(feed.canvas, 0, 0, W, H)
       c.restore()
     }
+    if (this.office) this.greeting.locate(feed.canvas, t)
+    layer('Wall lights', () => {
+      if (this.office) this.greeting.fitLights(c)
+      wallLights(c, t)
+    })
+    layer('Cabinet lights', () => {
+      if (this.office) c.scale(0.93, 0.74)
+      this.festive.cabinet(c, t)
+    })
     if (this.office) {
       const greeting = cfg.layers.Greeting
-      if (greeting) this.greeting.draw(c, feed.canvas, greeting, aspect, cfg.mirror, t)
+      if (greeting) this.greeting.draw(c, greeting, aspect, cfg.mirror)
       layer('Santa', () => this.stroll.floorSanta(c, this.santa, aspect, cfg.layers.Santa, portrait))
       layer('Deer', () => this.stroll.graze(c, aspect, portrait))
     }

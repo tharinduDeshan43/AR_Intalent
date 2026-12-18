@@ -86,7 +86,7 @@ saved.layers={Fir:{}};saved.train='Virtual'
 const c=parse(JSON.stringify(saved))
 assert.equal(c.zoom,1.3);assert.equal(c.panY,.37);assert(c.mirror)
 assert.deepEqual(c.paths.Chair,saved.paths.Chair)
-assert.deepEqual(Object.keys(c.layers),['Santa','Deer','Window snow','Floor snow'])
+assert.deepEqual(Object.keys(c.layers),Object.keys(defaults().layers))
 })
 
 import {isOfficeCamera,officeConfig} from '../src/office.ts'

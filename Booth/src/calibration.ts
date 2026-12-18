@@ -7,11 +7,18 @@ export type Layer = { pos: Point; size: number; angle: number; opacity: number; 
 function at(x: number, y: number): Layer {
   return { pos: normalize([x, y]), size: 1, angle: 0, opacity: 1, visible: true }
 }
+const decorations = {
+  'Christmas tree': { ...at(270, 686), size: 1.1 },
+  Garland: at(420, 60),
+  'Cabinet lights': at(1040, 633),
+  'Wall lights': at(1068, 271),
+}
 export const original = {
   Santa: at(409, 539),
   Deer: at(640, 689),
   'Window snow': { ...at(398, 299), opacity: 0.69 },
   'Floor snow': { ...at(600, 765), opacity: 0.44 },
+  ...decorations,
 }
 export type Key = keyof typeof original | 'Greeting'
 const points = (...v: number[][]) => v.map(normalize)
@@ -82,11 +89,14 @@ export function parse(s: string, preset?: Config): Config {
     pt = (a: any) => Array.isArray(a) && a.length === 2 && a.every((v) => finite(v, 2))
   // Carry the existing camera masks and framing forward from the decorated booth.
   if (c.layers?.Fir && !c.layers.Santa) {
-    c.layers = structuredClone(original)
+    c.layers = structuredClone(preset?.layers ?? original)
     c.paths = Object.fromEntries(Object.keys(shapes).map((k) => [k, c.paths[k]]))
     delete c.title
     delete c.script
     delete c.train
+  }
+  for (const key of Object.keys(decorations) as (keyof typeof decorations)[]) {
+    c.layers[key] ??= structuredClone(preset?.layers[key] ?? decorations[key])
   }
   // USB v1 saved Santa in the glass. Upgrade only the walking routes and keep all
   // calibrated camera geometry, visibility switches and custom snow settings.

@@ -43,24 +43,34 @@ try {
       .first()
       .evaluate((c, name) => {
         const ctx = c.getContext('2d')
-        const pane = ctx.getImageData(220, 50, 690, 338).data
+        const pane = ctx.getImageData(615, 150, 245, 225).data
         const title = ctx.getImageData(1500, 333, 200, 58).data
         const blue = (arr, i) => arr[i + 2] - arr[i]
-        let unchanged = 0,
+        const warm = (x, y, w, h) => {
+          const data = ctx.getImageData(x, y, w, h).data
+          let bulbs = 0
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] > 235 && data[i + 1] > 134 && data[i + 2] < 138) bulbs++
+          return bulbs
+        }
+        const tree = warm(160, 165, 285, 600),
+          garland = warm(60, 0, 970, 160),
+          cabinet = warm(1260, 695, 640, 210),
+          wall = warm(1430, 72, 360, 362)
+        let frosted = 0,
           flakes = 0,
           letters = 0
         if (name === 'walk') window.arPane = pane
-        if (name === 'raw') {
+        if (name === 'raw' || name === 'walk2') {
           for (let i = 0; i < pane.length; i += 4) {
-            const delta = Math.max(...[0, 1, 2].map((j) => Math.abs(pane[i + j] - window.arPane[i + j])))
-            if (delta <= 2) unchanged++
-            if (blue(window.arPane, i) - blue(pane, i) > 35) flakes++
+            if (blue(window.arPane, i) - blue(pane, i) > 32) frosted++
+            if (Math.abs(pane[i] - window.arPane[i]) > 28 && blue(pane, i) > 8) flakes++
           }
         }
         for (let i = 0; i < title.length; i += 4) if (blue(title, i) > 80) letters++
         return [
           c.toDataURL('image/jpeg', 0.91).split(',')[1],
-          { unchanged: unchanged / (pane.length / 4), flakes, letters },
+          { frosted, flakes, letters, tree, garland, cabinet, wall },
         ]
       }, name)
     if (process.env.USB_PREVIEWS) writeFileSync('.tmp/usb-' + name + '.jpg', Buffer.from(result[0], 'base64'))
@@ -70,17 +80,19 @@ try {
   await p.waitForTimeout(1200)
   const ar = await frame('walk')
   await p.waitForTimeout(1500)
-  await frame('walk2')
+  const later = await frame('walk2')
   await btn('Normal View').click()
   await p.waitForTimeout(800)
   const raw = await frame('raw')
-  // Compare the untouched glass independently of the newly blue flakes.
-  assert(raw.unchanged > 0.96, 'the glass must retain its original color')
-  assert(raw.flakes > 80, 'blue snowflakes missing')
+  assert(raw.frosted > 3000, 'twilight tint missing from the glass')
+  assert(later.flakes > 40, 'snowflakes should move on the lit panes')
+  for (const layer of ['tree', 'garland', 'cabinet', 'wall'])
+    assert(ar[layer] > raw[layer] + 400, layer + ' lights missing')
   assert(ar.letters > raw.letters + 350, 'the blue name should be visible in AR')
   await btn('Return to AR').click()
   await btn('Calibrate').click()
-  await p.getByLabel('Layer or path').selectOption({ label: 'Greeting' })
+  for (const label of ['Christmas tree', 'Garland', 'Cabinet lights', 'Wall lights', 'Greeting'])
+    await p.getByLabel('Layer or path').selectOption({ label })
   await btn('Done').click()
   await p.keyboard.press('p')
   await p.waitForTimeout(3450)

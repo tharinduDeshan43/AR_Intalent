@@ -48,6 +48,11 @@ export function officeConfig(): Config {
   c.layers.Santa = { ...c.layers.Santa, pos: point(566, 986), size: 2.15 }
   c.layers.Deer = { ...c.layers.Deer, pos: point(1520, 1044), size: 1.88 }
   c.layers.Greeting = { ...c.layers.Santa, pos: point(1540, 365), size: 1 }
+  c.layers['Christmas tree'].pos = point(335, 816)
+  c.layers['Christmas tree'].size = 1.22
+  c.layers.Garland.pos = point(556, 77)
+  c.layers['Cabinet lights'].pos = point(1585, 838)
+  c.layers['Wall lights'].pos = point(1540, 365)
   c.layers['Window snow'].opacity = 0.78
   c.layers['Floor snow'].opacity = 0.84
   return c

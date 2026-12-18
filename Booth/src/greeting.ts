@@ -119,15 +119,19 @@ export class Greeting {
   center(l: Layer) {
     return this.automatic(l) && this.tree ? this.tree.center : l.pos
   }
-  draw(c: C, feed: HTMLCanvasElement, l: Layer, aspect: number, mirror: boolean, t: number) {
-    if (!this.ready || !l.visible || !l.opacity) return
-    const auto = this.automatic(l)
-    if (auto && !this.tree && t >= this.next && this.attempts < 8) {
+  locate(feed: HTMLCanvasElement, t: number) {
+    if (!this.tree && t >= this.next && this.attempts < 8) {
       this.next = t + 0.55
       this.attempts++
       this.sample.drawImage(feed, 0, 0, 320, 180)
       this.tree = findTree(this.sample.getImageData(0, 0, 320, 180).data)
     }
+  }
+  fitLights(c: C) {
+    if (this.tree) c.scale((this.tree.width * W) / 224, (this.tree.height * H) / 315)
+  }
+  draw(c: C, l: Layer, aspect: number, mirror: boolean) {
+    if (!this.ready || !l.visible || !l.opacity) return
     const [x, y] = this.center(l)
     const width = this.tree
       ? Math.min((this.tree.width * W * 0.85) / aspect, this.tree.height * H * 0.69)

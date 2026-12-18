@@ -3,6 +3,30 @@ import { Undo2, RotateCcw, Download, Upload, Check, Camera, Eye, EyeOff, Trash2 
 import { shapes, project, parse, pixel, type Config, type Point, type Shape, type Key } from './calibration'
 import { download } from './capture'
 import type { Engine } from './engine'
+function layerHint(key: Key, usb: boolean) {
+  switch (key) {
+    case 'Christmas tree':
+      return 'Drag the base of the decorated fir. Its star, lights and gifts move with it.'
+    case 'Garland':
+      return 'Align the garland with the top of the window.'
+    case 'Cabinet lights':
+      return 'Align the center of the lights with the front edge of the cupboard.'
+    case 'Wall lights':
+      return 'Align the light outline with the red tree on the wall.'
+    case 'Greeting':
+      return 'Drag to center the greeting inside the red tree. Reset layer restores automatic alignment.'
+    case 'Santa':
+    case 'Deer':
+      if (!usb)
+        return 'Drag the target to the middle of the walking route at foot level. Size changes both height and walking distance.'
+      return key === 'Deer'
+        ? 'Place the hooves on the floor beside the cupboard. The deer and its patch of grass stay together.'
+        : 'Set Santa’s boots at floor level for the photo. Santa walks across the screen at this height.'
+    default:
+      return 'Drag the target to position the snow inside its mask.'
+  }
+}
+
 export function useSetup(e: Engine) {
   const [selection, pick] = useState<Shape | Key | 'Framing'>('Framing')
   const [drawing, setDrawing] = useState(false),
@@ -58,7 +82,7 @@ export function useSetup(e: Engine) {
     return pixel(project(c, p))
   }
   const pts = (draft ?? path)?.map(pos)
-  const center = l && pos(k === 'Greeting' ? e.scene.greeting.center(l) : l.pos)
+  const center = l && pos(k === 'Greeting' || k === 'Wall lights' ? e.scene.greeting.center(l) : l.pos)
   const guides = e.calibrating && !e.scene.before && selection !== 'Framing' && (
     <svg
       className="guides"
@@ -199,17 +223,7 @@ export function useSetup(e: Engine) {
       )}
       {l && (
         <>
-          <small>
-            {k === 'Greeting'
-              ? 'Drag to center the greeting inside the red tree. Reset layer restores automatic alignment.'
-              : e.scene.office && k === 'Deer'
-                ? 'Place the hooves on the floor beside the cupboard. The deer and its patch of grass stay together.'
-                : e.scene.office && k === 'Santa'
-                  ? 'Set Santa’s boots at floor level for the photo. Santa walks across the screen at this height.'
-                  : k === 'Santa' || k === 'Deer'
-                    ? 'Drag the target to the middle of the walking route at foot level. Size changes both height and walking distance.'
-                    : 'Drag the target to position the snow inside its mask.'}
-          </small>
+          <small>{layerHint(k, e.scene.office)}</small>
           {slider('Size', l.size, 0.1, 3, 0.01, (size) => editLayer({ size }))}
           {slider('Rotation', l.angle, -180, 180, 1, (angle) => editLayer({ angle }))}
           {slider('Opacity', l.opacity, 0, 1, 0.01, (opacity) => editLayer({ opacity }))}
