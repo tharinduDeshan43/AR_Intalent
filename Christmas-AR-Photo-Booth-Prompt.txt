@@ -1,0 +1,90 @@
+BUILD A LIVE CHRISTMAS AR PHOTO BOOTH FOR OUR OFFICE
+
+Act as a creative developer and real-time graphics engineer. Build the working browser app described below, including the animated artwork, camera integration, setup tools, photo and video capture, and run instructions. Deliver runnable source files. A seated guest should be able to see themselves on a TV, wave to a snowman, and leave with a photo and a short video of the magic.
+
+1. Use my two images
+
+REAL OFFICE — 01-real-office.jpeg (original filename ends in 10.50.54 AM.jpeg)
+Use this for the physical layout. A fixed webcam faces a dark green armchair in front of the window. Keep the real person, chair, window frames, right wall, wooden cabinet, handmade snowmen and floor train track in their actual positions. The camera stays locked throughout. Use the live webcam as the base of every frame during the event.
+
+CHRISTMAS LOOK — 02-christmas-look.jpeg (original filename ends in 10.44.37 AM.jpeg)
+Use this for the lighting, materials and festive atmosphere. Match the warm white fairy lights, deep evergreen branches, red velvet bows, gold ornaments, frosted glass, fluffy snow, glowing reindeer and wooden greeting sign. Adapt these elements to the real room. The two photos have different framing. Never paste the second photo over the camera or replace the guest with a generated person.
+
+2. Make the room come alive
+
+Design a warm, cinematic Christmas portrait. The guest's face should be the first thing people see. Keep skin tones natural and the guest's eyes clear. Match the direction and scale of the room, with soft contact shadows under objects, subtle reflections on ornaments and warm pools of lantern light on the snow. Use detailed layered artwork or 3D models. Avoid emoji graphics, harsh flashes, camera shake and constant busy motion.
+
+Animate each decoration independently. Give the scene a quiet idle state and stronger reactions when someone joins.
+
+• Window and ceiling — Hang pine garlands and red bows along the actual top beam. Stagger the twinkling lights. Let suspended gold stars and paper snowflakes sway gently from fixed attachment points. Show blue twilight and drifting snow behind the window panes. Preserve the dark mullions and selected handmade ornaments with masks.
+
+• Left of the chair — Grow a full decorated fir visually out of the green round display stand. Keep branches clear of the seat. Make the lights travel from the base to the star, baubles catch moving highlights and the star release a few gold sparks. Stack wrapped gifts around the base. One lid occasionally lifts as if something is hiding inside.
+
+• Above the chair — Suspend a wooden plank sign with readable, editable lettering. Put "IT Department" on the small top line and "Merry Christmas" in large cream script below. Add a soft Santa hat on one corner. Swing the sign gently and run a fine gold shimmer over the lettering on arrival. Leave room for a tall guest and raised hands. Move the sign higher or sideways during setup if necessary.
+
+• Beside the chair — Place a golden wire-light reindeer in the gap between the chair and cabinet, near the red balloon display. Fit its feet to the floor. Let it turn toward the guest, blink, twitch its ears and nod. Light the antlers in sequence. Keep the chair arms and guest in front where they overlap.
+
+• Right wall — Trace the existing red tinsel tree exactly with warm bulbs. Send a light upward along the outline to a glowing star. Keep the outline fixed to the physical wall.
+
+• Cabinet — Bring the handmade snowmen to life with aligned blinking eyes, smiling mouths, a tipping hat and a waving twig arm. Mask the original features locally if needed to prevent double eyes or hats. Add little snowy firs, flickering lanterns and lights along the cabinet edge.
+
+• Floor — Blend textured snow around the chair legs and cabinet base. Keep the actual rails visible. Trace the real train route including the chosen direction through the switch. For a parked physical train, conceal it with a clean patch and animate one matching virtual train along the rails, with wheels, headlight and steam. If the real train is running, disable the virtual train and leave the route unobstructed. Offer a train-free mode as well.
+
+• Air — Use slow, fine distant snow and a few soft foreground flakes. Let flakes drift at different speeds and fade near faces. Keep any sparkles short-lived and away from the eyes.
+
+3. Give the guest a playful experience
+
+When the chair is empty, show a subtle TV-only invitation, "Take a seat in the green chair." Keep the room gently animated.
+
+When a guest's upper body stays in the calibrated chair area for about one second, wake the tree lights, have the reindeer bow and let the snowman peek toward them. Show "Wave to the snowman!" A passerby at the edge of the room should not start the sequence.
+
+• Wave one hand and the snowman waves back. A small trail of gold stars follows the hand briefly.
+• Raise both hands and a present pops open, sending a tiny original toy penguin up in a shower of snow. It looks surprised, waves, then ducks back into the box.
+• Offer optional head-tracked Santa hat or reindeer antlers. Smooth position, size and tilt. Fade the accessory away if tracking is lost. Default to no accessory.
+
+Use gesture confidence, a short hold and a three-second cooldown to prevent accidental repeats. Give the two-hand gesture priority. Provide manual buttons for each effect so a guest can participate without gestures. Return to idle after the chair has been empty for several seconds. Sitting down or waving must never start recording.
+
+4. Make it easy to take home a memory
+
+Give the operator three large actions, Photo, Video and Both. Use keys P, V and B. Display a clear three-second countdown on the TV. Keep countdowns, controls, recording indicators, prompts, tracking guides and calibration handles on a separate display layer excluded from all saved media. Include the wooden greeting in the actual artwork.
+
+Photo — After the countdown, hold a flattering pose for half a second. The snowman smiles, the reindeer looks up, the star glows and the foreground snow clears around the face. Save a full-resolution JPEG or PNG from the composited canvas.
+
+Video — Record ten seconds by default, adjustable from five to fifteen seconds. Use this ten-second sequence and scale the timing for other durations.
+
+  0–2 seconds    Lights climb the fir and the sign shimmers.
+  2–5 seconds    The reindeer bows and the snowman responds to a wave.
+  5–8 seconds    The penguin springs out of the present. The train passes if enabled.
+  8–10 seconds   The characters pose together in a soft golden snowfall.
+
+If the guest stays still, play the reactions automatically within the clip. If they gesture, integrate that response once. Never restart the video or double-trigger an effect.
+
+Both — Run one countdown and one video. Capture a separate high-quality still during the final pose at about 90% of the clip, without interrupting recording. Provide independent previews, Save Photo, Save Video, Retake, Discard and Next Guest. Use timestamped filenames. Keep previous guests' previews off the public TV.
+
+5. Build for a fixed webcam and a connected TV
+
+Use a laptop or desktop with a USB or built-in webcam and an HDMI-connected TV or monitor. Target current desktop Chrome and Edge. Provide an operator view and a clean fullscreen audience view. Support a single mirrored display with keyboard controls and a separate audience window the operator can move to an extended display. Share one camera stream and one rendered composition across both views. Include a simple fallback if a second window is blocked.
+
+Request camera permission only after Start Camera. Offer input selection, live preview, reconnect, full screen and Stop Camera. Target 1920 × 1080 at 30 fps when available. Show the actual camera resolution and frame rate. Keep the whole scene visible without stretching. Both reference photos are close to 4:3. Default to fitting the full frame with subtle festive side borders on a 16:9 TV if needed. Allow an adjustable crop with a preview of the sign, chair and rails. Apply identical framing to the live scene and exports. Keep lettering readable even when mirror mode is enabled.
+
+6. Include a practical calibration screen
+
+Let an operator capture an empty-room frame after mounting the webcam. Draw, drag, scale and rotate overlays on this frame, with opacity sliders, layer visibility, undo, reset and a live before/after toggle. Provide polygon masks for the window panes, chair, floor and cabinet, an editable path for the train and tinsel lights, and a chair detection zone. Save normalized anchors and masks locally per camera and framing. Support export and import of calibration JSON. Prompt for realignment if framing changes.
+
+For an initial demo using the real-office photo, use these approximate positions as percentages from the top-left of the uncropped image. Allow every position to be corrected on the live feed.
+
+  Chair seat center        33% across, 58% down
+  Left display stand top   23% across, 66% down
+  Reindeer feet            47% across, 67% down
+  Wall tree apex           83% across,  7% down
+  Floor track bounds       28–63% across, 74–92% down
+
+Use real-time person segmentation for hair, hands, clothing and legs, plus pose or hand landmarks for gestures. The green chair is a physical prop. Do not use green-screen keying. Preserve the guest in front of background effects and preserve chair edges with a calibrated mask. Smooth edges over time. If tracking fails, keep the live feed visible and use a protected area around the chair, ambient lights and manual triggers.
+
+7. Implementation and acceptance
+
+Use TypeScript, Vite, WebGL or Canvas 2D, and browser-side tracking such as MediaPipe. Keep camera, tracking, rendering, animation timing, calibration, display and capture in separate modules. Render the final scene to one export canvas. Use canvas.captureStream() and MediaRecorder with runtime format checks. Prefer MP4 when supported and otherwise offer WebM with the correct extension. Test that recordings play and contain the webcam and moving effects. Keep the microphone off by default. If audio is added, make it opt-in.
+
+Bundle artwork, fonts, models and runtime dependencies locally for event use. Include asset licenses. Process guest imagery locally, without uploading video or identifying people. Keep unsaved captures in memory, clear them on discard or session reset, and stop camera tracks on exit. Give a clear recovery message for denied permission, missing camera, unsupported recording or low performance. Reduce particles and tracking resolution before degrading the guest image.
+
+Deliver a complete project, startup commands for localhost, a camera-free demo using the real-office photo, and a short operator guide covering webcam mounting, front lighting for the backlit chair, TV setup, calibration and saving files. Clearly label demo mode. Include a rehearsal checklist. Verify that an empty chair stays idle, a seated guest can wave, overlays stay anchored, raised hands pass in front of the decorations, Both produces two playable/viewable files without controls, and Next Guest clears the preview. State which tests still require the actual office hardware.

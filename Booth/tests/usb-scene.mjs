@@ -1,0 +1,122 @@
+import { chromium } from 'playwright-core'
+import { readFileSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+try {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  p.setDefaultTimeout(45000)
+  const errors = []
+  p.on('pageerror', (err) => {
+    errors.push(err.message)
+    console.error(err.message)
+  })
+  p.on('console', (msg) => {
+    if (['error', 'warning'].includes(msg.type())) console.log(msg.text().slice(0, 250))
+  })
+  await p.addInitScript(async (data) => {
+    const camera = { kind: 'videoinput', label: 'USB Camera', deviceId: 'simulated-usb' }
+    navigator.mediaDevices.enumerateDevices = async () => [camera]
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = document.createElement('canvas')
+      c.width = 1920
+      c.height = 1080
+      const im = new Image()
+      im.src = 'data:image/jpeg;base64,' + data
+      await im.decode()
+      const s = c.captureStream(24)
+      const paint = () => c.getContext('2d').drawImage(im, 0, 0, 1920, 1080)
+      const track = s.getVideoTracks()[0],
+        settings = track.getSettings()
+      track.getSettings = () => ({ ...settings, deviceId: camera.deviceId })
+      paint()
+      setInterval(paint, 80)
+      return s
+    }
+  }, readFileSync('01-real-office.jpeg').toString('base64'))
+  const btn = (name) => p.getByRole('button', { name, exact: true }).first()
+  await p.goto('http://127.0.0.1:4173/')
+  await btn('Start Camera').click()
+  await p.getByText('Live · USB office', { exact: true }).waitFor()
+  const frame = async (name) => {
+    const result = await p
+      .locator('canvas')
+      .first()
+      .evaluate((c, name) => {
+        const ctx = c.getContext('2d')
+        const pane = ctx.getImageData(220, 50, 690, 338).data
+        const title = ctx.getImageData(1500, 333, 200, 58).data
+        const blue = (arr, i) => arr[i + 2] - arr[i]
+        let unchanged = 0,
+          flakes = 0,
+          letters = 0
+        if (name === 'walk') window.arPane = pane
+        if (name === 'raw') {
+          for (let i = 0; i < pane.length; i += 4) {
+            const delta = Math.max(...[0, 1, 2].map((j) => Math.abs(pane[i + j] - window.arPane[i + j])))
+            if (delta <= 2) unchanged++
+            if (blue(window.arPane, i) - blue(pane, i) > 35) flakes++
+          }
+        }
+        for (let i = 0; i < title.length; i += 4) if (blue(title, i) > 80) letters++
+        return [
+          c.toDataURL('image/jpeg', 0.91).split(',')[1],
+          { unchanged: unchanged / (pane.length / 4), flakes, letters },
+        ]
+      }, name)
+    if (process.env.USB_PREVIEWS) writeFileSync('.tmp/usb-' + name + '.jpg', Buffer.from(result[0], 'base64'))
+    console.log(name, result[1])
+    return result[1]
+  }
+  await p.waitForTimeout(1200)
+  const ar = await frame('walk')
+  await p.waitForTimeout(1500)
+  await frame('walk2')
+  await btn('Normal View').click()
+  await p.waitForTimeout(800)
+  const raw = await frame('raw')
+  // Compare the untouched glass independently of the newly blue flakes.
+  assert(raw.unchanged > 0.96, 'the glass must retain its original color')
+  assert(raw.flakes > 80, 'blue snowflakes missing')
+  assert(ar.letters > raw.letters + 350, 'the blue name should be visible in AR')
+  await btn('Return to AR').click()
+  await btn('Calibrate').click()
+  await p.getByLabel('Layer or path').selectOption({ label: 'Greeting' })
+  await btn('Done').click()
+  await p.keyboard.press('p')
+  await p.waitForTimeout(3450)
+  await frame('pose')
+  await p.getByText('Save Photo', { exact: true }).first().waitFor()
+  if (process.env.USB_QR) {
+    const { default: jsQR } = await import('jsqr')
+    const { PNG } = await import('pngjs')
+    const code = p.locator('.phoneCode')
+    const { data, width, height } = PNG.sync.read(await code.screenshot())
+    const result = jsQR(new Uint8ClampedArray(data), width, height)
+    assert(result, 'The USB review code should scan.')
+    const jpeg = await fetch(result.data)
+    assert.equal(jpeg.status, 200)
+    const expected = await p.getByAltText('Photo preview').evaluate(async (img) => {
+      const blob = await (await fetch(img.src)).blob()
+      return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())))
+    })
+    assert.deepEqual(
+      Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await jpeg.arrayBuffer()))),
+      expected,
+    )
+    await p.screenshot({ path: '.tmp/phone-usb.png' })
+    await btn('Next Guest').click()
+    await p.waitForTimeout(450)
+    assert.equal(
+      await fetch(result.data, { signal: AbortSignal.timeout(2500) }).then(
+        (r) => r.ok,
+        () => false,
+      ),
+      false,
+    )
+    console.log('USB JPEG verified and link closed')
+  }
+  assert.deepEqual(errors, [])
+  console.log('USB scene passed')
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,5 @@
+node_modules/
+.npm/
+.tmp/
+dist/
+*.zip

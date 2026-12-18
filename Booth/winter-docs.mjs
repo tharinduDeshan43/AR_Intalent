@@ -1,0 +1,11 @@
+import fs from 'node:fs'
+let s=fs.readFileSync('README.md','utf8')
+s=s.replace(/Try Wave,.*tracked head\./,'The Winter scene panel controls Santa, the deer, window snowfall and a light dusting of floor snow. Both characters walk automatically.').replace(/2\. Choose a decoration[\s\S]*?5\. Choose \*\*Done\*\*/, `2. Choose Santa or Deer in the layer menu. The gold marker is the center of the route at foot level. Santa walks outside the window. Keep his route inside the pane masks. The deer walks across the floor to the right of the chair. Drag its marker clear of the guest, cabinet and train. Size changes the character and the route length. Use Freeze frame for precise placement.
+3. Align the six window polygons with the glass. The mullions between them should be clear. Drag the points on Chair, Floor and Cabinet to fit the real furniture. Place Chair zone around the shoulders of a seated guest. Resume live and test the mask with a person in the chair.
+4. The scene has no added props, sign, virtual train or headwear. The two character buttons toggle visibility. The snow sliders control the window and floor separately. Falling flakes stay inside the calibrated window. The real train stays visible.
+5. Choose **Done**`).replace('train selection and greeting','scene visibility and snow settings').replace(/\| 1 \/ 2 \/ 3 .*\n/,'').replace(/A guest sits still[\s\S]*?\*\*Review\*\*/, `Seat one guest in the green chair. The booth uses local person segmentation to keep the guest in front. Capture starts only with the buttons or P, V and B. Photo and Both bring Santa and the deer to opposite sides for the still. If the camera view is different from the demo, verify both positions in a test photo.
+
+**Review**`).replace('Sit, wave and raise both hands.', 'Sit and raise both hands.').replace('hands crossing the sign','hands crossing the window').replace('real train mode, the switch, gift lid and greeting','the real train and both walking routes')
+fs.writeFileSync('README.md',s)
+const art=fs.readFileSync('ARTWORK.md','utf8')
+fs.writeFileSync('ARTWORK.md',fs.readFileSync('winter-art.md','utf8')+'\n\n## public/snow.png\n\n'+art.split('## public/snow.png').at(-1))

@@ -1,0 +1,11 @@
+{
+  "name": "christmas-ar-launcher",
+  "private": true,
+  "scripts": {
+    "start": "node Booth/server.mjs --open",
+    "dev": "npm --prefix Booth run dev",
+    "test": "npm --prefix Booth test",
+    "build": "npm --prefix Booth run build",
+    "preview": "node Booth/server.mjs"
+  }
+}
