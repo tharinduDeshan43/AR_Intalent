@@ -33,6 +33,34 @@ try {
     c.height = 720
     const ctx = c.getContext('2d')
     s.draw(ctx, null, cfg, 0)
+    // Simulate a fully opaque seated guest at the center of the USB frame.
+    // If tracking gets composited last it will erase Santa's coat here.
+    const t = 13.35
+    s.live = true
+    const tr = s.tracking
+    tr.matte.width = 1280
+    tr.matte.height = 720
+    const matte = tr.matte.getContext('2d')
+    matte.fillRect(580, 190, 240, 530)
+    tr.previous = matte.getImageData(0, 0, 1280, 720)
+    tr.received = t
+    function redPixels(visible) {
+      cfg.layers.Santa.visible = visible
+      s.stroll.usbTime = t
+      s.stroll.last = t
+      s.draw(ctx, s.demo, cfg, t)
+      const patch = ctx.getImageData(605, 410, 190, 235).data
+      let red = 0
+      for (let i = 0; i < patch.length; i += 4)
+        if (patch[i] > 80 && patch[i] > patch[i + 1] * 1.8 && patch[i] > patch[i + 2] * 1.5) red++
+      return red
+    }
+    const background = redPixels(false)
+    window.coat = redPixels(true) - background
+    if (window.coat < 1500) throw Error('Santa disappeared behind the seated guest')
+    window.crossing = c.toDataURL('image/jpeg', 0.92).split(',')[1]
+    s.live = false
+    tr.previous = undefined
     s.freeze = true
     window.renderUSB = (t, portrait = false) => {
       s.stroll.usbTime = t
@@ -40,6 +68,9 @@ try {
       return c
     }
   })
+  const { coat, crossing } = await p.evaluate(() => ({ coat: window.coat, crossing: window.crossing }))
+  console.log('Foreground Santa pixels', coat)
+  writeFileSync('.tmp/motion-crossing.jpg', Buffer.from(crossing, 'base64'))
   const changes = await p.evaluate(() => {
     const frames = [0, 0.43, 0.94, 1.54].map(
       (t) => window.renderUSB(t, true).getContext('2d').getImageData(0, 0, 1280, 720).data,

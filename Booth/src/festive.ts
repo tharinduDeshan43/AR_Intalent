@@ -207,7 +207,7 @@ function lantern(c: C, a: HTMLImageElement, t: number, x: number, y: number, s: 
 }
 
 // Carry the spacing across corners so the whole string twinkles as one.
-function stringLights(c: C, path: number[][], t: number) {
+function stringLights(c: C, path: number[][], t: number, bulbScale = 1) {
   let offset = 0,
     bulbIndex = 0
   for (let i = 1; i < path.length; i++) {
@@ -221,7 +221,7 @@ function stringLights(c: C, path: number[][], t: number) {
         c,
         x + (dx * offset) / len,
         y + (dy * offset) / len,
-        18 + 4 * sin(t * 1.9 + phase) + 12 * Math.max(0, cos(t * 1.35 - phase * 0.17)) ** 16,
+        bulbScale * (18 + 4 * sin(t * 1.9 + phase) + 12 * Math.max(0, cos(t * 1.35 - phase * 0.17)) ** 16),
       )
       offset += 13
     }
@@ -256,9 +256,10 @@ const outline = [
 
 export function wallLights(c: C, t: number) {
   glow(c, 0, 0, 310, '#ff96282d')
-  stringLights(c, outline, t)
-  glow(c, -8, -204, 95, '#ff952184')
-  star(c, -8, -204, 37, 1 + 0.18 * sin(t * 2))
+  // Keep the string on the real tinsel as the individual bulbs get smaller.
+  stringLights(c, outline, t, 0.8)
+  glow(c, -8, -204, 80, '#ff952184')
+  star(c, -8, -204, 31, 1 + 0.18 * sin(t * 2))
 }
 
 export class Festive {
@@ -326,6 +327,10 @@ export class Festive {
   }
 
   tree(c: C, t: number) {
+    // Scale about the bottom of the gifts so they stay on the floor.
+    const scale = 0.88
+    c.translate(0, 106 * (1 - scale))
+    c.scale(scale, scale)
     const a = this.atlas
     glow(c, 0, 4, 187, '#22170edb', 31)
     c.save()

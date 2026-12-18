@@ -1,4 +1,4 @@
-import { W, type Layer } from './calibration.ts'
+import { W, H, type Layer } from './calibration.ts'
 
 export const smooth = (x: number) => {
   const p = Math.max(0, Math.min(1, x))
@@ -73,7 +73,11 @@ export function santaRoute(seconds: number, l: Layer, aspect: number, portrait =
   const ratio = time / cruise
   const distance = ratio * span
   const x = distance - margin
-  const y = -12 * (1 + Math.sin(ratio * Math.PI * 2 + lap * 2.14))
+  // Curve toward the camera as the boots cross the seat, then return to
+  // the original floor line. Keep the path still during a gesture.
+  const front = smooth((x / W - 0.32) / 0.17) * smooth((0.79 - x / W) / 0.16)
+  const room = Math.max(0, H - 24 - l.pos[1] * H)
+  const y = front * Math.min(56, room) - (1 - front) * 12 * (1 + Math.sin(ratio * Math.PI * 2 + lap * 2.14))
   const step = distance / (63 * unit)
   if (portrait)
     return {

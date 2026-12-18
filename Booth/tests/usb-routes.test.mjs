@@ -137,6 +137,15 @@ test('Santa still walks right slowly and returns from the left', () => {
   assert(wraps >= 4)
   assert.deepEqual([...stops].sort(), ['bow', 'gift', 'wave'])
 })
+test('Santa crosses closer to the camera at the chair and keeps his portrait mark', () => {
+  const layer = officeConfig().layers.Santa
+  const aspect = ((W / H) * 9) / 16
+  const pass = santaRoute(13.35, layer, aspect)
+  assert(pass.x > W * 0.49 && pass.x < W * 0.63)
+  assert(pass.y > 40 && layer.pos[1] * H + pass.y < H - 20)
+  assert(santaRoute(13.35, layer, aspect, true).y === 0)
+  assert(santaRoute(13.35, { ...layer, pos: [0.25, 0.99] }, aspect).y <= 0)
+})
 test('portrait holds the deer alert and poses Santa independently', () => {
   const layer = officeConfig().layers.Santa
   const aspect = ((W / H) * 9) / 16

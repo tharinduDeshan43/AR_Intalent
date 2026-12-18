@@ -127,7 +127,8 @@ export class Walk {
     c.save()
     c.translate(x, y)
     c.scale(aspect, 1)
-    if (!santa) {
+    if (santa) glow(c, 0, -1, 68, '#241509aa', 9)
+    else {
       glow(c, 0, -1, 112, '#1a121095', 15)
       glow(c, 18, -1, 83, '#1b101062', 7)
     }

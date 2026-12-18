@@ -263,7 +263,6 @@ export class Scene {
       c.closePath()
     }
     c.clip()
-    if (!this.office) layer('Santa', () => this.stroll.draw(c, this.santa, 'Santa', aspect))
     if (this.office) {
       if (winter.visible && winter.opacity) {
         c.globalAlpha = winter.opacity
@@ -327,7 +326,6 @@ export class Scene {
       this.festive.cabinet(c, t)
     })
     if (this.office) {
-      layer('Santa', () => this.stroll.floorSanta(c, this.santa, aspect, cfg.layers.Santa, portrait))
       layer('Deer', () => this.stroll.graze(c, aspect, portrait))
     }
     if (this.live && !this.freeze) {
@@ -359,6 +357,12 @@ export class Scene {
       p.globalCompositeOperation = 'source-over'
       c.drawImage(p.canvas, 0, 0, W, H)
     }
+    // Santa walks in front of the furniture and the tracked guest. The still
+    // uses his separate portrait mark beside the chair.
+    layer('Santa', () => {
+      if (this.office) this.stroll.floorSanta(c, this.santa, aspect, cfg.layers.Santa, portrait)
+      else this.stroll.draw(c, this.santa, 'Santa', aspect)
+    })
     c.restore()
   }
 }

@@ -17,7 +17,7 @@ const decorations = {
   'Right snowman': at(1165, 511),
 }
 export const original = {
-  Santa: at(409, 539),
+  Santa: { ...at(409, 831), size: 1.35 },
   Deer: at(640, 689),
   'Window snow': { ...at(398, 299), opacity: 0.69 },
   'Floor snow': { ...at(600, 765), opacity: 0.44 },
@@ -100,6 +100,16 @@ export function parse(s: string, preset?: Config): Config {
   }
   for (const key of Object.keys(decorations) as (keyof typeof decorations)[]) {
     c.layers[key] ??= structuredClone(preset?.layers[key] ?? decorations[key])
+  }
+  // Move the old demo route out of the window without resetting a custom path.
+  if (
+    !c.floorVersion &&
+    !preset?.floorVersion &&
+    c.layers.Santa?.pos?.[0] === 409 / W &&
+    c.layers.Santa.pos[1] === 539 / H
+  ) {
+    c.layers.Santa.pos = [...original.Santa.pos]
+    if (c.layers.Santa.size === 1) c.layers.Santa.size = original.Santa.size
   }
   // USB v1 saved Santa in the glass. Upgrade only the walking routes and keep all
   // calibrated camera geometry, visibility switches and custom snow settings.
