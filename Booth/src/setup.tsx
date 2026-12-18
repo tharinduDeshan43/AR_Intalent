@@ -13,8 +13,10 @@ function layerHint(key: Key, usb: boolean) {
       return 'Align the center of the lights with the front edge of the cupboard.'
     case 'Wall lights':
       return 'Align the light outline with the red tree on the wall.'
-    case 'Greeting':
-      return 'Drag to center the greeting inside the red tree. Reset layer restores automatic alignment.'
+    case 'Left snowman':
+    case 'Middle snowman':
+    case 'Right snowman':
+      return 'Drag the target to the center of the scarf. Size adjusts the waving arm.'
     case 'Santa':
     case 'Deer':
       if (!usb)
@@ -82,7 +84,7 @@ export function useSetup(e: Engine) {
     return pixel(project(c, p))
   }
   const pts = (draft ?? path)?.map(pos)
-  const center = l && pos(k === 'Greeting' || k === 'Wall lights' ? e.scene.greeting.center(l) : l.pos)
+  const center = l && pos(e.scene.wall.center(k, l))
   const guides = e.calibrating && !e.scene.before && selection !== 'Framing' && (
     <svg
       className="guides"

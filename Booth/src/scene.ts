@@ -4,9 +4,9 @@ import { type C, glow, dot, surface, polygon, rand } from './art'
 import { Tracking } from './tracking'
 import { snowField } from './snow'
 import { Walk } from './walk'
-import { officeConfig } from './office'
-import { Festive, wallLights } from './festive'
-import { Greeting } from './greeting'
+import { fitGlass, officeConfig } from './office'
+import { Festive, wallLights, wave } from './festive'
+import { Wall } from './wall'
 
 // Render the powder once. A feathered, irregular leading edge keeps the floor
 // visible between patches. The camera's floor and furniture masks clip it later.
@@ -109,7 +109,7 @@ export class Scene {
   snow = snowField()
   floor?: HTMLCanvasElement
   officeFloor?: HTMLCanvasElement
-  readonly greeting = new Greeting()
+  readonly wall = new Wall()
   private festive = new Festive()
   private usb = false
   get office() {
@@ -118,18 +118,21 @@ export class Scene {
   set office(active: boolean) {
     this.usb = active
     this.regenerated = -1
+    this.sourcePaths = this.fittedPaths = undefined
     if (active) {
       this.stroll.resetUSB()
       void this.stroll.loadStag()?.catch((e) => console.error('Deer artwork failed to load', e))
     }
-    this.greeting.reset()
+    this.wall.reset()
   }
   // Reuse a reduced brightness mask to keep flakes behind the hanging ornaments.
   private glass = surface(480, 270)
   private flakes = surface(1280, 720)
   private regenerated = -1
-  private updateGlass(t: number) {
-    if (t - this.regenerated <= 0.13) return false
+  private sourcePaths?: Config['paths']
+  private fittedPaths?: Config['paths']
+  private updateGlass(t: number, paths: Config['paths']) {
+    if (t - this.regenerated <= 0.13 && paths === this.sourcePaths) return false
     const glass = this.glass
     this.regenerated = t
     glass.drawImage(this.feed.canvas, 0, 0, 480, 270)
@@ -137,6 +140,10 @@ export class Scene {
       d = matte.data
     for (let i = 0; i < d.length; i += 4) {
       d[i + 3] = (Math.min(d[i], d[i + 1], d[i + 2]) - 133) * 4
+    }
+    if (paths !== this.sourcePaths) {
+      this.sourcePaths = paths
+      this.fittedPaths = fitGlass(paths, d)
     }
     glass.putImageData(matte, 0, 0)
     return true
@@ -192,7 +199,6 @@ export class Scene {
   freeze = false
   live = false
   async init() {
-    void this.greeting.init()
     this.texture.src = '/snow.png'
     this.demo.src = office
     this.santa.src = '/santa-walk.png'
@@ -228,7 +234,7 @@ export class Scene {
       const l = cfg.layers[key]
       if (!l?.visible || !l.opacity) return
       c.save()
-      c.translate(...pixel(key === 'Wall lights' ? this.greeting.center(l) : l.pos))
+      c.translate(...pixel(this.wall.center(key, l)))
       c.rotate((l.angle * Math.PI) / 180)
       c.scale(l.size, l.size)
       c.globalAlpha = l.opacity
@@ -239,10 +245,10 @@ export class Scene {
     if (!portrait) this.stroll.update(t, this.freeze)
     const winter = cfg.layers['Window snow']
     if (winter.visible && winter.opacity) {
-      const changed = this.office && this.updateGlass(t)
+      const changed = this.office && this.updateGlass(t, cfg.paths)
       this.festive.twilight(
         c,
-        cfg.paths,
+        this.fittedPaths ?? cfg.paths,
         winter.opacity,
         this.office ? this.glass.canvas : undefined,
         changed,
@@ -250,7 +256,7 @@ export class Scene {
     }
     c.save()
     c.beginPath()
-    for (const [name, pts] of Object.entries(cfg.paths)) {
+    for (const [name, pts] of Object.entries(this.fittedPaths ?? cfg.paths)) {
       if (!name.startsWith('Window')) continue
       c.moveTo(...pixel(pts[0]))
       for (const pt of pts.slice(1)) c.lineTo(...pixel(pt))
@@ -295,21 +301,32 @@ export class Scene {
       c.save()
       polygon(c, shape)
       c.clip()
+      // The USB chair mask protects the seat from floor snow. Its bounding
+      // polygon also crosses the lower pane, which already has a glass mask.
+      if (this.office && shape === cfg.paths.Chair) {
+        polygon(c, cfg.paths.Floor)
+        c.clip()
+      }
       c.drawImage(feed.canvas, 0, 0, W, H)
       c.restore()
     }
-    if (this.office) this.greeting.locate(feed.canvas, t)
+    if (this.office) this.wall.locate(feed.canvas, t)
     layer('Wall lights', () => {
-      if (this.office) this.greeting.fitLights(c)
+      if (this.office) this.wall.fitLights(c)
       wallLights(c, t)
     })
+    const snowmen = ['Left snowman', 'Middle snowman', 'Right snowman'] as const
+    snowmen.forEach((key, index) =>
+      layer(key, () => {
+        c.scale(aspect, 1)
+        wave(c, t, index)
+      }),
+    )
     layer('Cabinet lights', () => {
       if (this.office) c.scale(0.93, 0.74)
       this.festive.cabinet(c, t)
     })
     if (this.office) {
-      const greeting = cfg.layers.Greeting
-      if (greeting) this.greeting.draw(c, greeting, aspect, cfg.mirror)
       layer('Santa', () => this.stroll.floorSanta(c, this.santa, aspect, cfg.layers.Santa, portrait))
       layer('Deer', () => this.stroll.graze(c, aspect, portrait))
     }

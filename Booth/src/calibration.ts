@@ -12,6 +12,9 @@ const decorations = {
   Garland: at(420, 60),
   'Cabinet lights': at(1040, 633),
   'Wall lights': at(1068, 271),
+  'Left snowman': at(919, 477),
+  'Middle snowman': at(997, 484),
+  'Right snowman': at(1165, 511),
 }
 export const original = {
   Santa: at(409, 539),
@@ -20,7 +23,7 @@ export const original = {
   'Floor snow': { ...at(600, 765), opacity: 0.44 },
   ...decorations,
 }
-export type Key = keyof typeof original | 'Greeting'
+export type Key = keyof typeof original
 const points = (...v: number[][]) => v.map(normalize)
 export const shapes = {
   'Chair zone': points([337, 325], [505, 325], [527, 562], [344, 562]),
@@ -66,7 +69,7 @@ export const shapes = {
 export type Shape = keyof typeof shapes
 export type Config = {
   floorVersion?: number
-  layers: Record<keyof typeof original, Layer> & { Greeting?: Layer }
+  layers: Record<Key, Layer>
   paths: Record<Shape, Point[]>
   mirror: boolean
   zoom: number
@@ -100,13 +103,29 @@ export function parse(s: string, preset?: Config): Config {
   }
   // USB v1 saved Santa in the glass. Upgrade only the walking routes and keep all
   // calibrated camera geometry, visibility switches and custom snow settings.
-  if (preset?.layers.Greeting && !c.layers.Greeting) {
+  if (preset?.floorVersion === 2 && !c.floorVersion && !c.layers.Greeting) {
     for (const key of ['Santa', 'Deer'] as const) {
       c.layers[key] = { ...structuredClone(preset.layers[key]), visible: c.layers[key].visible }
     }
-    c.layers.Greeting = structuredClone(preset.layers.Greeting)
     if (c.layers['Floor snow'].opacity === 0.4) c.layers['Floor snow'].opacity = 0
   }
+  // Keep individually calibrated panes. Only replace the previous stock masks.
+  if (preset?.floorVersion === 2) {
+    const pane = (...pts: number[][]) => pts.map(([x, y]) => [x / 1920, y / 1080])
+    const oldGlass = {
+      'Window 1': pane([164, 0], [548, 0], [548, 201], [164, 143]),
+      'Window 2': pane([562, 0], [807, 0], [968, 43], [968, 261], [562, 207]),
+      'Window 3': pane([166, 169], [547, 227], [547, 506], [165, 500]),
+      'Window 4': pane([570, 235], [949, 292], [946, 503], [570, 493]),
+      'Window 5': pane([165, 520], [532, 525], [532, 815], [166, 856]),
+      'Window 6': pane([564, 526], [949, 533], [948, 773], [564, 815]),
+    }
+    for (const key of Object.keys(oldGlass) as (keyof typeof oldGlass)[]) {
+      if (JSON.stringify(c.paths[key]) === JSON.stringify(oldGlass[key]))
+        c.paths[key] = structuredClone(preset.paths[key])
+    }
+  }
+  delete c.layers.Greeting
   // Upgrade the disabled USB dusting once. Keep manually traced paths and
   // respect subsequent edits, including setting the new snow back to zero.
   if (preset?.floorVersion === 2 && !c.floorVersion) {
@@ -131,7 +150,7 @@ export function parse(s: string, preset?: Config): Config {
     c.floorVersion = 2
   }
   if (
-    ![...Object.keys(original), ...(c.layers.Greeting !== undefined ? ['Greeting'] : [])].every((k) => {
+    !Object.keys(original).every((k) => {
       const l = c.layers[k]
       return (
         pt(l.pos) &&

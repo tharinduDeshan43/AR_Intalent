@@ -174,6 +174,20 @@ function frost(paths: Config['paths']) {
       const pts = v.map(pixel)
       pts.forEach(([x, y], j) => {
         const [u, b] = pts[(j + 1) % pts.length]
+        // Joined panes share a boundary. Don't paint a white stripe on both sides.
+        if (
+          Object.entries(paths).some(
+            ([name, other]) =>
+              name.startsWith('Window') &&
+              name !== k &&
+              other.some((p, n) => {
+                const [ax, ay] = pixel(p),
+                  [bx, by] = pixel(other[(n + 1) % other.length])
+                return ax === u && ay === b && bx === x && by === y
+              }),
+          )
+        )
+          return
         for (let i = 0; i < 700; i++) {
           const f = rand(i + u),
             s = rand(i * j + 123 + i) ** 3 * 25
@@ -287,6 +301,8 @@ export class Festive {
   garland(c: C, t: number) {
     c.rotate(0.14)
     for (const [i, u] of [-278, -203, -38, 119, 259, 353, 476, 561].entries()) {
+      // Keep the standing portrait area clear even before tracking starts.
+      if (u >= 119 && u <= 353) continue
       c.save()
       const len = [197, 83, 152, 120, 163, 91, 165, 120][i]
       c.translate(u, u > 385 ? -164 : -4)
@@ -366,4 +382,81 @@ export class Festive {
       t * 0.8,
     )
   }
+}
+
+// The real snowmen stay in the camera feed. Only a twig and its mitten
+// are drawn, with the shoulder fixed just below the scarf.
+function makeMitten() {
+  const c = surface(96, 108)
+  c.scale(3, 3)
+  c.translate(16, 29)
+  const wool = c.createLinearGradient(-10, 0, 10, 0)
+  wool.addColorStop(0, '#86142a')
+  wool.addColorStop(0.45, '#ee3548')
+  wool.addColorStop(1, '#990b23')
+  c.fillStyle = wool
+  c.beginPath()
+  c.moveTo(-7, 0)
+  c.lineTo(-9, -7)
+  c.bezierCurveTo(-19, -16, -12, -21, -8, -15)
+  c.bezierCurveTo(-10, -30, 9, -30, 9, -16)
+  c.quadraticCurveTo(10, -6, 6, 0)
+  c.closePath()
+  c.fill()
+  c.strokeStyle = '#861021'
+  c.lineWidth = 0.8
+  c.stroke()
+  flake(c, 1, -14, 5)
+  dot(c, 0, 0, 9, '#bfb9af', 3.5)
+  for (let i = 0; i < 9; i++) dot(c, i * 1.8 - 7.2, rand(i) - 1, 2.5, '#fff9e6', 3)
+  return c.canvas
+}
+const mitten = makeMitten()
+export function wave(c: C, t: number, index: number) {
+  const side = index === 0 ? -1 : 1
+  const scale = [0.83, 0.98, 1.03][index]
+  c.scale(side * scale, scale)
+  // Stagger two relaxed waves and a short rest.
+  const phase = (t + index * 1.24) % 4.8
+  const lift = 0.5 - 0.5 * cos(Math.PI * Math.min(1, phase / 0.58, (4.8 - phase) / 0.74))
+  const swing = sin(phase * tau * 0.86) * lift
+  // The left figure wears its scarf down its opposite side.
+  const shoulder = [
+    [36, 14],
+    [28, 14],
+    [22, 14],
+  ][index]
+  const elbow = [index === 0 ? 59 : 50, 29 - lift * 14]
+  const joint = (shoulder[0] + elbow[0]) / 2
+  c.shadowColor = '#351d164d'
+  c.shadowOffsetY = 2
+  c.shadowBlur = 2
+  line(c, [shoulder, [joint, elbow[1] + 1], elbow], '#472c23', 6.2)
+  c.shadowColor = 'transparent'
+  line(c, [shoulder, [joint, elbow[1] - 1], elbow], '#95623d', 2.4)
+  c.translate(elbow[0], elbow[1])
+  c.rotate(1.38 - 1.02 * lift + 0.4 * swing)
+  line(
+    c,
+    [
+      [0, 0],
+      [-1, -13],
+      [1, -27],
+    ],
+    '#49291b',
+    5.6,
+  )
+  line(
+    c,
+    [
+      [-1, 0],
+      [-2, -13],
+      [0, -27],
+    ],
+    '#986043',
+    2,
+  )
+  c.translate(1, -27)
+  c.rotate(0.18 * swing)
+  c.drawImage(mitten, -16, -29, 32, 36)
 }

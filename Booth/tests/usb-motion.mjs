@@ -40,6 +40,27 @@ try {
       return c
     }
   })
+  const changes = await p.evaluate(() => {
+    const frames = [0, 0.43, 0.94, 1.54].map(
+      (t) => window.renderUSB(t, true).getContext('2d').getImageData(0, 0, 1280, 720).data,
+    )
+    function count(x0, y0, w, h) {
+      let changes = 0
+      for (let x = x0; x < x0 + w; x++)
+        for (let y = y0; y < y0 + h; y++) {
+          const k = (x + y * 1280) * 4
+          if (frames.some((f) => Math.abs(f[k + 1] - frames[0][k + 1]) > 45)) changes++
+        }
+      return changes
+    }
+    return {
+      hands: [count(824, 305, 82, 87), count(1036, 314, 84, 92), count(1201, 310, 77, 112)],
+      bodies: [count(916, 370, 18, 24), count(990, 372, 23, 26), count(1157, 392, 22, 22)],
+    }
+  })
+  console.log(changes)
+  assert(changes.hands.every((v) => v > 75))
+  assert(changes.bodies.every((v) => v < 10))
   // Compare just the stationary hoof prints against the actively grazing head.
   const [feet, head] = await p.evaluate(() => {
     function pixels(t, x, y, w, h) {

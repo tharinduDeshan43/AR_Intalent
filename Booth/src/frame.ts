@@ -89,16 +89,16 @@ export function christmasFrame(c: C) {
   c.save()
   c.scale(scale, scale)
   c.strokeStyle = pine
-  c.lineWidth = 23
+  c.lineWidth = 35
   c.strokeRect(0, 0, w, h)
   const gold = c.createLinearGradient(0, 0, w, 0)
   ;['#c99851', '#ffebaf', '#d5a459', '#fff2bc', '#d19c4a'].forEach((col, i) => gold.addColorStop(i / 4, col))
   c.strokeStyle = gold
-  c.lineWidth = 2
-  c.strokeRect(10, 10, w - 20, h - 20)
-  c.lineWidth = 0.8
+  c.lineWidth = 2.8
   c.strokeRect(16, 16, w - 32, h - 32)
-  for (const cy of [6, h - 6]) {
+  c.lineWidth = 1.25
+  c.strokeRect(22, 22, w - 44, h - 44)
+  for (const cy of [8, h - 8]) {
     star(c, w / 2, cy, 5)
     for (const d of [-1, 1]) {
       dot(c, w / 2 + d * 12, cy, 1.4, foil)

@@ -57,6 +57,7 @@ try {
           garland = warm(60, 0, 970, 160),
           cabinet = warm(1260, 695, 640, 210),
           wall = warm(1430, 72, 360, 362)
+        const standing = warm(857, 220, 268, 145)
         let frosted = 0,
           flakes = 0,
           letters = 0
@@ -70,13 +71,21 @@ try {
         for (let i = 0; i < title.length; i += 4) if (blue(title, i) > 80) letters++
         return [
           c.toDataURL('image/jpeg', 0.91).split(',')[1],
-          { frosted, flakes, letters, tree, garland, cabinet, wall },
+          { frosted, flakes, letters, tree, garland, cabinet, wall, standing },
         ]
       }, name)
     if (process.env.USB_PREVIEWS) writeFileSync('.tmp/usb-' + name + '.jpg', Buffer.from(result[0], 'base64'))
     console.log(name, result[1])
     return result[1]
   }
+  // Wait until the first USB frame replaces the smaller demo canvas.
+  await p.waitForFunction(() => document.querySelector('canvas')?.width === 1920)
+  await p.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      ),
+  )
   await p.waitForTimeout(1200)
   const ar = await frame('walk')
   await p.waitForTimeout(1500)
@@ -88,10 +97,19 @@ try {
   assert(later.flakes > 40, 'snowflakes should move on the lit panes')
   for (const layer of ['tree', 'garland', 'cabinet', 'wall'])
     assert(ar[layer] > raw[layer] + 400, layer + ' lights missing')
-  assert(ar.letters > raw.letters + 350, 'the blue name should be visible in AR')
+  assert(ar.letters <= raw.letters + 12, 'the wall greeting should be gone')
+  assert(ar.standing <= raw.standing + 12, 'no pendant should cross the standing guests')
   await btn('Return to AR').click()
   await btn('Calibrate').click()
-  for (const label of ['Christmas tree', 'Garland', 'Cabinet lights', 'Wall lights', 'Greeting'])
+  for (const label of [
+    'Christmas tree',
+    'Garland',
+    'Cabinet lights',
+    'Wall lights',
+    'Left snowman',
+    'Middle snowman',
+    'Right snowman',
+  ])
     await p.getByLabel('Layer or path').selectOption({ label })
   await btn('Done').click()
   await p.keyboard.press('p')
@@ -113,7 +131,7 @@ try {
     const tag = ctx.getImageData(1110, 20, 124, 52).data
     let text = 0
     for (let i = 0; i < tag.length; i += 4) if (tag[i] > 185 && tag[i + 1] > 155) text++
-    return { frame: green(455, 4) && green(4, 456) && green(1120, 45), text }
+    return { frame: green(455, 13) && green(13, 456) && green(1120, 45), text }
   })
   assert(pixels.frame && pixels.text > 150, 'The saved photo needs the frame and upper-right tag')
   if (process.env.USB_PREVIEWS) {

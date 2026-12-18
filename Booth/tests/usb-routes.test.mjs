@@ -1,15 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { officeConfig } from '../src/office.ts'
+import { fitGlass, officeConfig } from '../src/office.ts'
 import { W, H, parse } from '../src/calibration.ts'
 import { santaRoute, grazingFrame } from '../src/route.ts'
 
 test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   const preset = officeConfig(),
     old = officeConfig()
-  const decorations = ['Christmas tree', 'Garland', 'Cabinet lights', 'Wall lights']
+  const decorations = [
+    'Christmas tree',
+    'Garland',
+    'Cabinet lights',
+    'Wall lights',
+    'Left snowman',
+    'Middle snowman',
+    'Right snowman',
+  ]
   for (const name of decorations) delete old.layers[name]
-  delete old.layers.Greeting
   delete old.floorVersion
   old.layers.Santa.pos = [515 / 1920, 713 / 1080]
   old.layers.Santa.visible = false
@@ -26,12 +33,57 @@ test('USB upgrade keeps crop, masks, camera mirroring and visibility', () => {
   assert(updated.layers.Santa.pos[1] > 0.86)
   assert(updated.layers.Deer.size > 1.7)
   assert.equal(updated.layers['Floor snow'].opacity, preset.layers['Floor snow'].opacity)
-  assert.deepEqual(updated.layers.Greeting, preset.layers.Greeting)
+  assert(!('Greeting' in updated.layers))
   for (const name of decorations) assert.deepEqual(updated.layers[name], preset.layers[name])
   updated.layers['Christmas tree'].pos = [0.19, 0.78]
   updated.layers['Garland'].visible = false
-  updated.layers.Greeting.pos = [0.77, 0.36]
+  updated.layers['Left snowman'].pos = [0.72, 0.49]
   assert.deepEqual(parse(JSON.stringify(updated), preset), updated)
+})
+
+test('stock panes upgrade without gaps or replacing manually traced panes', () => {
+  const preset = officeConfig(),
+    saved = officeConfig()
+  saved.layers.Greeting = saved.layers.Santa
+  saved.paths['Window 1'] = [
+    [164, 0],
+    [548, 0],
+    [548, 201],
+    [164, 143],
+  ].map(([x, y]) => [x / 1920, y / 1080])
+  saved.paths['Window 6'][0] = [0.3, 0.42]
+  const updated = parse(JSON.stringify(saved), preset)
+  assert(!('Greeting' in updated.layers))
+  assert.deepEqual(updated.paths['Window 1'], preset.paths['Window 1'])
+  assert.deepEqual(updated.paths['Window 6'], saved.paths['Window 6'])
+  for (const [a, b] of [
+    [1, 3],
+    [2, 4],
+    [3, 5],
+    [4, 6],
+  ]) {
+    assert.deepEqual(preset.paths['Window ' + a].slice(2).reverse(), preset.paths['Window ' + b].slice(0, 2))
+  }
+  for (const [a, b] of [
+    [1, 2],
+    [3, 4],
+    [5, 6],
+  ]) {
+    assert.deepEqual(preset.paths['Window ' + a][1], preset.paths['Window ' + b][0])
+    assert.deepEqual(preset.paths['Window ' + a][2], preset.paths['Window ' + b][3])
+  }
+})
+
+test('glass alignment follows repeated frame edges and leaves manual masks intact', () => {
+  const { paths } = officeConfig()
+  const data = new Uint8ClampedArray(480 * 270 * 4)
+  assert.equal(fitGlass(paths, data), paths)
+  for (let y = 0; y < 170; y++) for (let x = 31; x < 244; x++) data[(480 * y + x) * 4 + 3] = 255
+  const aligned = fitGlass(paths, data)
+  assert(aligned['Window 1'][0][0] > paths['Window 1'][0][0])
+  assert(aligned['Window 2'][1][0] > paths['Window 2'][1][0] + 0.02)
+  paths['Window 2'][0][0] = 0.24
+  assert.equal(fitGlass(paths, data), paths)
 })
 
 test('USB drifts extend below Santa and migrate only the old default floor', () => {
