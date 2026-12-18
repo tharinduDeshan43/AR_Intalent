@@ -104,16 +104,12 @@ export function NormalView({ e, expand }: { e: Engine; expand: () => void }) {
         </label>
       ))}
       <label className="inline">
-        <input
-          type="checkbox"
-          checked={c.mirror}
-          onChange={() => e.update({ ...c, mirror: !c.mirror })}
-        />
+        <input type="checkbox" checked={c.mirror} onChange={() => e.update({ ...c, mirror: !c.mirror })} />
         Mirror camera
       </label>
       <small>
-        Zoom in to pan. Framing saves for this {live ? 'camera' : 'demo'}. Press F for fullscreen or G
-        for the grid.
+        Zoom in to pan. Framing saves for this {live ? 'camera' : 'demo'}. Press F for fullscreen, Esc to exit
+        or G for the grid.
       </small>
       <button className="gold" disabled={e.loading} onClick={() => e.setNormal(false)}>
         <Sparkles />

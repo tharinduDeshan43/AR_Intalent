@@ -32,9 +32,51 @@ import { NormalView } from './normal'
 import { Eye } from 'lucide-react'
 import { Engine } from './engine'
 import { hosted, PhonePhoto, usePhonePhoto } from './phone'
-import { type Mode, download, clear } from './capture'
+import { type Mode, type Take, download } from './capture'
 import { useSetup } from './setup'
 const e = new Engine()
+
+function retake() {
+  const mode = e.take?.mode
+  if (!mode || e.lock) return
+  e.reset()
+  void e.shoot(mode)
+}
+
+function GuestReview({ take, phone }: { take: Take; phone: ReturnType<typeof usePhonePhoto> }) {
+  return (
+    <section className="guestReview" role="dialog" aria-label="Review capture">
+      <div className="guestMedia">
+        {take.photo && <img src={take.photo} alt="Photo preview" draggable={false} />}
+        {take.video && (
+          <video
+            aria-label="Video preview"
+            src={take.video}
+            controls
+            controlsList="nofullscreen"
+            playsInline
+            disablePictureInPicture
+          />
+        )}
+      </div>
+      <aside className="guestActions panel">
+        {take.photo && <PhonePhoto {...phone} />}
+        {take.video && (
+          <button onClick={() => download(take.video!, take.name + '.' + take.ext)}>
+            <Download /> Save Video
+          </button>
+        )}
+        {take.photo && <small>Finish downloading before you continue.</small>}
+        <button onClick={retake}>
+          <RotateCcw /> Retake
+        </button>
+        <button className="gold" onClick={() => e.reset()}>
+          Next Guest <ArrowRight />
+        </button>
+      </aside>
+    </section>
+  )
+}
 function App() {
   const [, draw] = useReducer((x) => x + 1, 0)
   e.notify = draw
@@ -51,15 +93,11 @@ function App() {
     e.init(canvas.current!)
   }, [])
   function expand() {
-    if (full) {
-      if (document.fullscreenElement) void document.exitFullscreen()
-      setFull(false)
-      return
-    }
+    if (full) return
     setFull(true)
-    container.current
-      ?.requestFullscreen?.()
-      .catch(() => e.alert('Use F11 to hide the browser bar. Press F to exit audience view.'))
+    // Keep the same mouse controls in a window-filling fallback when the
+    // browser does not support native fullscreen.
+    void container.current?.requestFullscreen?.().catch(() => {})
   }
   function audience() {
     if (!e.publicScreen.open()) {
@@ -96,7 +134,10 @@ function App() {
       const k = ev.key.toLowerCase()
       if (k === 'escape') {
         if (settings) setSettings(false)
-        else if (full) expand()
+        else if (full) {
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+          else setFull(false)
+        }
         return
       }
       if (settings || calibrating) return
@@ -115,7 +156,7 @@ function App() {
       }
       hotkey(k)
     }
-    const screen = () => setFull(!!document.fullscreenElement)
+    const screen = () => setFull(document.fullscreenElement === container.current)
     window.addEventListener('keydown', handler)
     document.addEventListener('fullscreenchange', screen)
     return () => {
@@ -127,7 +168,7 @@ function App() {
   const [w, h] = canvas.current ? [canvas.current.width, canvas.current.height] : [1280, 963]
   return (
     <>
-      <header>
+      <header inert={full}>
         <div className="shell">
           <div className="brand">
             <img src="/mark.svg" alt="" />
@@ -183,18 +224,19 @@ function App() {
                 </button>
               </>
             )}
-            {full && take?.photo && <PhonePhoto {...phone} />}
-            {full && !take && e.prompt && <div className="prompt">{e.prompt}</div>}
-            {!!e.count && <div className="count">{e.count}</div>}
-            {e.working && !e.count && <div className="working">{e.working}</div>}
-            {full && take && (
-              <div className="prompt">
-                {take.photo ? 'J save photo · ' : ''}
-                {take.video ? 'M save video · ' : ''}F review · N next guest
+            {full && !normal && !take && !lock && (
+              <div className="guestCapture">
+                {e.message && <span role="status">{e.message}</span>}
+                <button className="gold" disabled={blocked || !e.ready} onClick={() => void e.shoot('Photo')}>
+                  <Camera /> Capture Photo
+                </button>
               </div>
             )}
+            {!!e.count && <div className="count">{e.count}</div>}
+            {e.working && !e.count && <div className="working">{e.working}</div>}
+            {full && take && <GuestReview take={take} phone={phone} />}
           </div>
-          <div className="viewerBar">
+          <div className="viewerBar" inert={full}>
             <span>
               <ScanLine />
               {w} × {h}
@@ -242,7 +284,7 @@ function App() {
         ) : calibrating ? (
           setup.controls
         ) : (
-          <aside className="operator">
+          <aside className="operator" inert={full}>
             <section className="panel capture">
               <div className="row">
                 <h2>Capture</h2>
@@ -451,13 +493,7 @@ function App() {
                 : 'Save your video before leaving this screen.'}
             </small>
             <div className="row">
-              <button
-                onClick={() => {
-                  clear(take)
-                  e.take = undefined
-                  void e.shoot(take.mode)
-                }}
-              >
+              <button onClick={retake}>
                 <RotateCcw />
                 Retake
               </button>

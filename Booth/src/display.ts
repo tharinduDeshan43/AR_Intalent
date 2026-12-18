@@ -32,8 +32,7 @@ export class Audience {
       if (!ev.repeat && !ev.ctrlKey && !ev.altKey && !ev.metaKey) this.key(ev.key.toLowerCase())
     }
     d.ondblclick = () => {
-      if (d.fullscreenElement) d.exitFullscreen()
-      else d.documentElement.requestFullscreen()
+      if (!d.fullscreenElement) void d.documentElement.requestFullscreen()
     }
     return true
   }

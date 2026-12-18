@@ -112,10 +112,14 @@ try {
   ])
     await p.getByLabel('Layer or path').selectOption({ label })
   await btn('Done').click()
-  await p.keyboard.press('p')
+  await btn('Fullscreen').click()
+  const capture = btn('Capture Photo')
+  await capture.waitFor()
+  if (process.env.USB_PREVIEWS) await p.screenshot({ path: '.tmp/guest-usb.png' })
+  await capture.click()
   await p.waitForTimeout(3450)
   await frame('pose')
-  await p.getByText('Save Photo', { exact: true }).first().waitFor()
+  await p.locator('.audience .guestReview').waitFor()
   const preview = p.getByAltText('Photo preview')
   const pixels = await preview.evaluate(async (img) => {
     await img.decode()
@@ -163,6 +167,7 @@ try {
     )
     await p.screenshot({ path: '.tmp/phone-usb.png' })
     await btn('Next Guest').click()
+    await capture.waitFor()
     await p.waitForTimeout(450)
     assert.equal(
       await fetch(result.data, { signal: AbortSignal.timeout(2500) }).then(

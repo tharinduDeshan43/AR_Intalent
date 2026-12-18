@@ -59,6 +59,8 @@ try {
   await p.waitForSelector('.audience')
   assert.equal(await p.locator('.prompt').count(), 0)
   await p.keyboard.press('f')
+  assert.equal(await p.locator('.audience').count(), 1)
+  await p.keyboard.press('Escape')
   await p.waitForSelector('.audience', { state: 'detached' })
   await p.getByRole('slider').nth(1).fill('1.25')
   await button('Return to AR').click()

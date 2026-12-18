@@ -229,7 +229,7 @@ canvas {
   width: 100vw;
   height: 100vh;
   z-index: 10;
-  cursor: none;
+  cursor: auto;
 }
 .audience .picture {
   width: 100%;
@@ -522,7 +522,6 @@ small {
   font-size: 13px;
 }
 .toast,
-.prompt,
 .count,
 .working {
   position: absolute;
@@ -530,8 +529,7 @@ small {
   transform: translateX(-50%);
   text-align: center;
 }
-.toast,
-.prompt {
+.toast {
   bottom: 5%;
   background: #08261cf5;
   box-shadow: 0 4px 22px #0004;
@@ -557,9 +555,6 @@ small {
   flex: none;
   border-radius: 50%;
   min-height: 36px;
-}
-.prompt {
-  font-size: 2.2vw;
 }
 .count {
   font-size: clamp(90px, 15vw, 220px);
@@ -713,16 +708,12 @@ small {
     padding: 0 9px;
   }
 }
-.stage.audience {
+.stage.audience,
+.guestReview {
   background:
     radial-gradient(circle at 31% 38%, #ffd98180 1px, transparent 2px) 0 0/157px 171px,
     radial-gradient(circle at 60% 68%, #fff4c766 1px, transparent 2px) 0 0/109px 87px,
     radial-gradient(ellipse, #21503c, #061a14);
-}
-.stage.audience .prompt {
-  font-size: clamp(15px, 1.85vw, 38px);
-  width: max-content;
-  max-width: 96vw;
 }
 
 .normalPanel {
@@ -921,14 +912,7 @@ small {
 .phonePhoto button {
   margin: 16px auto 0;
 }
-.stage.audience .phonePhoto {
-  position: absolute;
-  top: 4%;
-  right: 3%;
-  max-height: 78vh;
-  overflow: auto;
-  cursor: auto;
-}
+
 .combined .previews img,
 .combined .previews video {
   width: min(calc((93vw - 350px) / 2), 510px);
@@ -962,5 +946,138 @@ small {
   }
   .phonePhoto svg.phoneCode {
     width: 184px;
+  }
+}
+
+/* Guest controls live above the canvas, outside the captured media. */
+.guestCapture {
+  position: absolute;
+  bottom: max(3.5vh, 16px);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 94%;
+}
+.guestCapture button {
+  min-height: clamp(50px, 7vh, 68px);
+  border-radius: 100px;
+  padding: 0 26px;
+  font-size: clamp(17px, 2.25vh, 23px);
+  gap: 11px;
+  color: #132c22;
+  box-shadow:
+    0 0 0 5px #06231ee8,
+    0 5px 22px #0008,
+    inset 0 1px #fff8;
+}
+.guestCapture svg {
+  width: 1.36em;
+  height: 1.36em;
+}
+.guestCapture span {
+  background: #071e19f2;
+  padding: 10px 16px;
+  border-radius: 14px;
+  text-align: center;
+}
+.guestReview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(278px, 24vw, 400px);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  padding: clamp(14px, 2.5vw, 54px);
+  gap: clamp(16px, 2.5vw, 54px);
+  overflow: auto;
+}
+.guestMedia {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 16px;
+  place-items: center;
+}
+.guestMedia img,
+.guestMedia video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 20px #0004);
+}
+.guestActions {
+  display: grid;
+  gap: clamp(9px, 1.5vh, 18px);
+  padding: clamp(16px, 2vw, 36px);
+  border-color: #eac68069;
+  text-align: center;
+}
+.guestActions .phonePhoto {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: clamp(8px, 1.6vh, 18px);
+}
+.guestActions h3 {
+  font-size: clamp(19px, 1.5vw, 26px);
+}
+.guestActions svg.phoneCode {
+  width: min(100%, 33vh, 304px);
+  min-width: 164px;
+  padding: 5px;
+  background: white;
+}
+.guestActions small {
+  font-size: clamp(14px, 1.07vw, 18px);
+}
+.guestActions > small {
+  padding-top: 0.8em;
+  border-top: 1px solid var(--line);
+}
+.guestActions > button {
+  min-height: clamp(46px, 6.6vh, 68px);
+  font-size: clamp(17px, 1.32vw, 23px);
+}
+@media (max-height: 680px) and (min-width: 741px) {
+  .guestReview {
+    padding-block: 10px;
+  }
+  .guestActions {
+    padding: 14px;
+    gap: 8px;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+  }
+  .guestActions .phonePhoto {
+    gap: 7px;
+  }
+  .guestActions svg.phoneCode {
+    width: min(100%, 31vh);
+  }
+}
+@media (max-width: 740px) {
+  .guestReview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(26vh, 1fr) auto;
+    justify-items: center;
+  }
+  .guestActions {
+    width: min(100%, 420px);
+    padding: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .guestActions > :not(:nth-last-child(-n + 2)) {
+    grid-column: 1/-1;
+  }
+  .guestActions svg.phoneCode {
+    width: min(100%, 23vh);
+  }
+  .guestActions > button {
+    padding: 0 6px;
+    font-size: 15px;
   }
 }

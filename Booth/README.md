@@ -21,7 +21,7 @@ Santa uses a local Three.js model with articulated legs, arms and a turning head
 
 Choose **Normal View** below the preview, or open http://127.0.0.1:4173/?view=normal. Click **Start Camera**. The app prefers a camera with USB in its name when starting here. If another camera is already running, use **Camera input** to switch. The USB camera feed shows no decorations or prompts. Move the mount to align the chair, window and rails. Use **Full frame** to clear saved zoom, pan and mirror settings. Zoom in to enable horizontal and vertical adjustments.
 
-Use **F** for a larger view, **G** to toggle the grid, and the optional **Office photo overlay** slider to compare the original room. The reference stays centered at its original aspect ratio. With a wide camera, align the central part and use Calibrate to refine individual decorations. Press **F** to leave fullscreen and choose **Return to AR** or press **R**. The same camera stays connected and keeps your framing. The audience window is blank and capture is disabled during positioning.
+Use **F** for a larger view, **G** to toggle the grid, and the optional **Office photo overlay** slider to compare the original room. The reference stays centered at its original aspect ratio. With a wide camera, align the central part and use Calibrate to refine individual decorations. Press **Esc** to leave fullscreen and choose **Return to AR** or press **R**. The same camera stays connected and keeps your framing. The audience window is blank and capture is disabled during positioning.
 
 ## Set the room
 
@@ -54,7 +54,7 @@ The booth keeps the shared copy in memory. A separate temporary listener on the 
 
 **Extended TV** — Connect HDMI and use Windows+P → Extend. Choose **TV Display**, move the new window to the TV and double-click its image for fullscreen. The laptop controls and reviews are private. Keep the operator page visible. Enable pop-ups for localhost if blocked.
 
-**Single or duplicated screen** — Press **F** or click the fullscreen icon. Press F again or Esc to exit. Review is visible to everyone on a duplicated display when you leave fullscreen. For privacy, save with J and M while still fullscreen and press N before leaving. A second physical monitor in Extend mode is preferable.
+**Guest fullscreen on a single or duplicated screen** — Start the camera in AR View and click the fullscreen icon or press **F**. Hand the guest the mouse. **Capture Photo** starts a three-second countdown. The photo and QR code appear together. **Retake** starts another countdown and **Next Guest** returns to the live camera. Both close the previous QR link, so finish the phone download first. These actions stay in fullscreen. Press **Esc** to return to the operator screen. The browser or operating system may also end native fullscreen.
 
 | Key | Action |
 | --- | --- |
